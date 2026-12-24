@@ -4,7 +4,7 @@ import {Player,Start,type Playback} from './Player'
 import type {Summary} from '../live/useActivity'
 import { DAY,outputDate } from '../model/geo'
 
-interface Props {liveOn:boolean;summary?:Summary;settings:Playback;start:number;end:number;day:number;playing:boolean;setDay:(value:number)=>void;setPlaying:(on:boolean)=>void}
+interface Props {toggleHistory:()=>void;summary?:Summary;settings:Playback;start:number;end:number;day:number;playing:boolean;setDay:(value:number)=>void;setPlaying:(on:boolean)=>void}
 export function months(start:number,end:number){
   const ticks:Array<{pos:number;label:string}>=[]
   const first=new Date(start*DAY)
@@ -19,7 +19,7 @@ export function months(start:number,end:number){
   }
   return ticks
 }
-export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summary,liveOn}:Props){
+export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summary,toggleHistory}:Props){
   const ticks=useMemo(()=>months(start,end),[start,end])
   const today=day===end
   const selected=outputDate(day)
@@ -33,9 +33,8 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summa
     return ()=>clearTimeout(handle)
   },[playing,day,end,step,setPlaying,setDay,settings.speed,settings.full,start])
   function jump(value:number){setPlaying(false);setDay(value)}
-  return <section className={'surface timeline history-player'+(settings.expanded?' extended':'')+(playing||settings.full||liveOn?' has-extras':'')+(liveOn?' with-live':'')} aria-label="Coverage history">
-    <Start on={playing} disabled={start>=end}
-      toggle={()=>{if(!playing&&today)setDay(start);setPlaying(!playing)}}/>
+  return <section className={'surface timeline history-player'+(settings.expanded?' extended':'')} aria-label="Coverage history">
+    <Start playing={playing} today={today} disabled={start>=end} toggle={toggleHistory}/>
     <div className="rail">
       <div className="track" aria-hidden><div style={{width:fraction+'%'}}/></div>
       <input type="range" min={start} max={end} value={day} aria-label="Coverage date"
@@ -50,7 +49,7 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summa
         <b><i className={summary.status==='Live'?'on':''}/>Today</b>
         {summary.status==='Live'?<span><span className="packet-count">{summary.packets} {summary.packets===1?'pkt':'pkts'} · </span>{summary.relays} {summary.relays===1?'relay':'relays'}</span>:
           <span>{summary.status==='Reconnecting'?'Retrying':summary.status}</span>}
-      </div>:today?<div><b>Today</b><span>{selected}</span></div>:
+      </div>:today?<div title={selected}><b>Today</b><span>{outputDate(day,{month:'short',day:'numeric'})}</span></div>:
        <button className="return" onClick={()=>jump(end)} title="Jump forward to today" aria-label="Jump forward to today">
          <b>{outputDate(day,{month:'short',day:'numeric',...(new Date(day*DAY).getUTCFullYear()!==new Date(end*DAY).getUTCFullYear()?{year:'2-digit'}:{})})}</b>
          <span><Redo2 size={12}/> Today</span>

@@ -11,8 +11,8 @@ Where could a handheld radio reach the MeshCore network? How much does the ridge
 1. Tap a point on land or water for estimated signal strength and the strongest repeater. **Other repeaters in range** lists other predicted handheld paths above the selected lower threshold. Open **Terrain profile** to see the ground, trees and rooftops along the path.
 2. Tap a white dot and expand **Potential neighbors** for estimated antenna-to-antenna links. Tap a row to inspect that path. **Open on Ridgeline** takes you to the full node page in a new tab. Choose **Show only this repeater**, then select a destination to examine a specific path.
 3. Tap the legend to change the signal range. Blue starts near −113 dBm and amber reaches −72 dBm by default. Moving the endpoints recolours the existing estimate.
-4. Scrub the date to compare the network over time. Copy the address to share your centre and zoom. Private placements, local measurements and preferences stay out of the link.
-5. Switch on **Live** to see recent transmissions over the prediction. The overlay pauses during playback and on older dates, then resumes on Today. The browser remembers your choice. On a phone, use **•••** beside full screen for speed and sound. Dragging or zooming the map folds those controls away.
+4. Drag the date slider or press **History** to see the network grow. The same button lets you pause and resume. Copy the address to share your centre, zoom and Live view. Private placements and local measurements stay on your device.
+5. Switch on **Live** to see recent transmissions at your chosen heatmap opacity. Live waits while you explore history. Select **Today** to return to current activity. The browser remembers the switch setting. On a phone, use **•••** beside full screen for speed and sound. Dragging or zooming the map folds those controls away.
 
 ## Look for gaps
 
@@ -30,7 +30,7 @@ Select **Preview changes** to review before publishing. A shared location requir
 
 ## Present the map
 
-Press **K** to play or pause, **M** for sound and **F** for full screen. Choose 0.5×, 1× or 2×. Presentation controls fade while idle and return on movement or a tap. History loops in presentation mode. In iPhone Safari, use Share → Add to Home Screen → Open as Web App, then launch the icon to remove the browser toolbar.
+Press **K** to play or pause history, **M** for sound and **F** for full screen. Choose 0.5×, 1× or 2×. Presentation controls fade while idle and return on movement or a tap. History loops in presentation mode. In iPhone Safari, use Share → Add to Home Screen → Open as Web App, then launch the icon to remove the browser toolbar.
 
 Sound starts muted. In Map options, choose **Electric** (the default) or **Music** under Sound effects. The same choice applies to history and Live. Music uses separate recorded marimba performances for the two kinds of activity. The browser remembers the selection, speed and mute setting. See [audio sources and editing](docs/sound.md).
 

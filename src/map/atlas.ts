@@ -17,7 +17,7 @@ interface Callbacks {
   update:(v:{busy?:boolean;failure?:string;resolution?:number;used?:number;mapError?:boolean;areaError?:boolean})=>void
   sample:(sample:Sample|null)=>void
 }
-interface Settings extends Options { live:boolean; visible:boolean; opacity:number; sites:Site[]; cells:Observation[] }
+interface Settings extends Options { visible:boolean; opacity:number; sites:Site[]; cells:Observation[] }
 const duration=(ms:number)=>matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms
 
 export class Atlas {
@@ -101,7 +101,6 @@ export class Atlas {
         layout:{'icon-image':'site-room','icon-allow-overlap':true,'icon-ignore-placement':false,'icon-padding':1,
           'icon-size':['interpolate',['linear'],['zoom'],6,.95,9,1.35,12,1.85,15,2.4]}})
       this.loaded=true
-      if(this.options?.live)this.tint(true)
       this.refreshSites();this.refreshPoint();this.refreshGaps()
       if(this.queued){this.display(this.queued);this.queued=undefined}
       this.updateScale()
@@ -197,7 +196,6 @@ export class Atlas {
   set(options:Settings){
     const before=this.options
     this.options=options
-    if(before?.live!==options.live)this.tint(options.live)
     if(before?.gaps!==options.gaps){
       this.areas=[]
       this.refreshGaps()
@@ -208,18 +206,10 @@ export class Atlas {
     if(before?.gaps!==gaps||before?.time!==time||before?.only!==only||before?.adjusted!==adjusted||before?.point!==point||before?.range!==range)
       this.send({type:'render',options:{time,only,adjusted,point,range,gaps}})
     if(before?.point!==point)this.refreshPoint()
-    if(before?.live!==options.live||before?.time!==time||before?.only!==only||before?.visible!==options.visible||before?.sites!==options.sites)this.refreshSites()
+    if(before?.time!==time||before?.only!==only||before?.visible!==options.visible||before?.sites!==options.sites)this.refreshSites()
     if(gaps&&before?.visible!==options.visible)this.refreshGaps()
     if(before?.opacity!==options.opacity&&this.map.getLayer('coverage'))
       this.map.setPaintProperty('coverage','raster-opacity',options.opacity)
-  }
-  tint(live:boolean){
-    if(!this.loaded)return
-    for(const [id,opacity] of Object.entries({highways:.96,primary:.93,regional:.87,streets:.61,trails:.45})){
-      this.map.setPaintProperty(id,'line-opacity',opacity*(live?.32:1))
-      this.map.setPaintProperty(id+'-outline','line-opacity',opacity*(live?.19:.45))
-    }
-    this.map.setPaintProperty('coast','line-opacity',live?.88:.96)
   }
   refreshPoint(){
     if(!this.loaded)return
@@ -231,7 +221,7 @@ export class Atlas {
     const st=this.options
     if(!this.loaded||!st)return
     const active=st.visible?st.sites.filter(s=>!s.local&&present(s,st.time)):[]
-    const key=active.map(s=>s.id+s.lon+','+s.lat).join('/')+'|'+st.only+'|'+st.live
+    const key=active.map(s=>s.id+s.lon+','+s.lat).join('/')+'|'+st.only
     if(key===this.sitesKey)return
     this.sitesKey=key
     this.map.getSource<GeoJSONSource>('sites')?.setData({
@@ -240,10 +230,10 @@ export class Atlas {
       }))
     })
     const all=!st.only
-    const alpha=st.live?.39:all?1:['case',['==',['get','id'],st.only],1,.24]
+    const alpha=all?1:['case',['==',['get','id'],st.only],1,.24]
     this.map.setPaintProperty('repeaters','circle-opacity',alpha)
     this.map.setPaintProperty('repeaters','circle-stroke-opacity',alpha)
-    this.map.setPaintProperty('repeater-glow','circle-opacity',st.live?.2:all?.63:.24)
+    this.map.setPaintProperty('repeater-glow','circle-opacity',all?.63:.24)
   }
   display(frame:Frame){
     const {map,canvas}=this,{r,rgba,step,used}=frame

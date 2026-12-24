@@ -49,7 +49,7 @@ The daily archive keeps the most recent effective snapshot for each day, indepen
 
 ## Live
 
-Live is a remembered overlay. Only the current day with history playback stopped can connect. Scrubbing into the past, hiding the tab or switching off Live closes the connection. Returning to Today resumes it when selected. The map uses a separate opacity preference for this overlay.
+Live is a remembered overlay. Only the current day with history playback stopped can connect. Scrubbing into the past, hiding the tab or switching off Live closes the connection. Returning to Today resumes it when selected. Live draws activity on its own canvas. The underlying map uses a single opacity preference and the same road, coastline and repeater styles in both states. Older saved settings keep the regular heatmap opacity and discard the separate Live value.
 
 Ridgeline already receives and decodes radio traffic. Each visible Live view opens a same-origin WebSocket to the Worker. The Worker opens one upstream connection to `wss://ridgeline.meshbc.ca/api/live`. No MQTT credentials are sent to browsers. A one-minute backfill is silent. The Worker groups repeated observer reports, strips payloads and sender details, and sends compact activity frames. It does not write live traffic to the database.
 

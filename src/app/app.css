@@ -53,9 +53,8 @@ header h1{display:flex;font:inherit}
 .gradient{height:6px;border-radius:6px;width:100%;margin:10px 0 6px}
 .extremes{display:flex;justify-content:space-between;color:#c8d2db;font-size:12px}
 .timeline{left:50%;bottom:var(--bottom);transform:translateX(-50%);width:54vw;max-width:730px;display:flex;gap:20px;height:var(--bar);align-items:center;padding:0 17px 0 14px}
-.play{display:flex;flex:none;width:36px;aspect-ratio:1;border-radius:50%;background:#edf5fb1c;color:#fbfcff}
-.play svg{width:15px;height:15px}
-.play[aria-label="Play history"] svg{margin-left:3px}
+.play{flex:none;width:94px;height:38px;gap:8px;border-radius:22px;background:#edf5fb1c;color:#fbfcff;font-size:13px;font-weight:560}
+.play svg{width:14px;height:14px}
 .rail{position:relative;height:100%;flex:1;min-width:0}
 .track,.rail input{position:absolute;left:0;top:40%;transform:translateY(-50%)}
 .track{width:100%;height:2.5px;border-radius:4px;background:#75818c;overflow:hidden}
@@ -163,7 +162,7 @@ h3{font-size:15px;font-weight:650;letter-spacing:-.012em}
   .tools{gap:10px}
   .zoom button{height:40px!important}
   .timeline{left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));width:auto;gap:14px;padding:0 12px;transform:none}
-  .play{width:37px}
+  .play{width:84px;height:40px;font-size:12px;gap:6px}
   .track{height:2px}
   .datestamp{padding-left:11px;border-width:1px;margin-left:0}
   .datestamp>div,.datestamp button{gap:4px;min-width:77px}

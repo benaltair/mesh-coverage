@@ -127,12 +127,12 @@ export function PointPanel({pick,sample,actions,source,historical,current,thresh
 interface LayerProps {
   gaps:boolean;setGaps:(value:boolean)=>void;isolated:boolean;areaError:boolean
   historySound:HistorySound;setHistorySound:(v:HistorySound)=>void
-  tests:number;manage:()=>void;live:boolean;data?:Snapshot;instant:number;historical:boolean;opacity:number;setOpacity:(v:number)=>void
+  tests:number;manage:()=>void;data?:Snapshot;instant:number;historical:boolean;opacity:number;setOpacity:(v:number)=>void
   visible:boolean;setVisible:(v:boolean)=>void;range:Scale;setRange:(v:Scale)=>void;about:()=>void
   cells:Observation[];adjusted:boolean;change:(v:boolean)=>void;hasImport:boolean;clear:()=>void
   importFile:(f:File)=>void;failure:string;loading:boolean;available:boolean;used:number
 }
-export function Layers({gaps,setGaps,isolated,areaError,historySound,setHistorySound,tests,manage,live,data,instant,historical,opacity,setOpacity,visible,setVisible,range,setRange,about,cells,adjusted,change,hasImport,clear,importFile,failure,loading,available,used}:LayerProps) {
+export function Layers({gaps,setGaps,isolated,areaError,historySound,setHistorySound,tests,manage,data,instant,historical,opacity,setOpacity,visible,setVisible,range,setRange,about,cells,adjusted,change,hasImport,clear,importFile,failure,loading,available,used}:LayerProps) {
   const count=useMemo(()=>data?.sites.filter(s=>present(s,instant)).length??0,[data,instant])
   const total=useMemo(()=>cells.reduce((n,r)=>n+r[3],0),[cells])
   return <>
@@ -141,7 +141,7 @@ export function Layers({gaps,setGaps,isolated,areaError,historySound,setHistoryS
       <SignalRange value={range} onChange={setRange}/>
       <button className="row switch" role="switch" aria-checked={visible} onClick={()=>setVisible(!visible)}>
         <span>Repeater dots</span><i/></button>
-      <label className="row" htmlFor="opacity"><span>{live?'Coverage background':'Heatmap opacity'}</span><strong>{Math.round(opacity*100)}%</strong></label>
+      <label className="row" htmlFor="opacity"><span>Heatmap opacity</span><strong>{Math.round(opacity*100)}%</strong></label>
       <input id="opacity" type="range" min="0" max="100" step="1" value={Math.round(opacity*100)}
         onChange={e=>setOpacity(Number(e.target.value)/100)}/>
       <div className="row audio-choice">
@@ -205,13 +205,13 @@ export function About({back,resolution}:{back:()=>void;resolution:number}){
     <p>Tree and rooftop heights are estimates from Canadian surface and ground elevations combined with ESA WorldCover. Foliage loss follows a <Link to="https://www.itu.int/rec/R-REC-P.833-10-202109-I/en">mixed forest example near 949 MHz</Link>. The estimates have yet to be calibrated against local field tests.</p>
     <p>Reported positions can be approximate or mobile. Buildings, foliage and actual radio setups vary. A prediction cannot confirm a two-way link.</p>
     <h3>Live activity</h3>
-    <p>Live adds activity to today’s map. It pauses during history and resumes on Today. A gold transmitter cools to blue over a minute. Lines fade within two seconds. The counters cover the last minute.</p>
+    <p>Live shows recent transmissions on today’s coverage map. It resumes when you return to Today. A gold transmitter cools to blue over a minute. Lines fade within two seconds. The counters cover the last minute.</p>
     <p>Ridgeline reports packets as observers hear them. The map groups copies of each packet and lights up relay IDs that match a single listed repeater. It connects only adjacent hops in a reported flood path. Several observers can reveal different branches. Movement shows hop order. The timing is illustrative.</p>
     <p>The count includes packets without a mappable path. Direct routes and trace readings are excluded from the lines. A blank area can mean there’s no nearby observer. Activity never changes the RF estimate.</p>
     <h3>Coverage over time</h3>
     <p>Repeaters enter at their first sighting and drop out seven days after their last, or when removed. The map records changes of 50 m or more, keeping one position per day. Earlier dates use the positions available when collection began. Temporary outages may be missing.</p>
     <p>Dates use Pacific time. The model uses 909 MHz for all dates. The map checks Ridgeline every 15 minutes and saves changes to coverage. Routine timestamp updates are grouped hourly. The map skips missing or suspect GPS reports. Vehicle emoji and names containing CarPeater, CarPeter, TruckPeater or TruckPeter mark mobile repeaters.</p>
-    <p>Full screen hides the controls after a pause. Move, tap or press a key to bring them back. Playback loops in full screen. Use F for full screen, K to play or pause, and M for sound.</p>
+    <p>Choose History to replay coverage over time. Pause holds the date. Resume continues from there. Full screen hides the controls when idle. Move, tap or press a key to bring them back. Playback loops in full screen. Use F for full screen, K to play or pause, and M for sound.</p>
     <p>On iPhone, tap Share in Safari, select Add to Home Screen and turn on Open as Web App. Open Mesh Coverage from its icon for a view without the browser toolbar.</p>
     <h3>Measurements</h3>
     <p>Optional MeshMapper observations adjust the colour within 450 m, weighted by signal-to-noise ratio, reported quality, distance, sample count and age. Only today’s combined view uses measurements. File imports stay in your browser.</p>

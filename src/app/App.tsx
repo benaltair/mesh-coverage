@@ -36,7 +36,6 @@ export function App(){
   const [saved]=useState(()=>preferences())
   const [liveOn,setLiveOn]=useState(()=>initialLive(location.search,saved.live))
   const [showGaps,setShowGaps]=useState(saved.gaps)
-  const [liveOpacity,setLiveOpacity]=useState(saved.liveOpacity)
   const [speed,setSpeed]=useState(saved.speed)
   const [panel,setPanel]=useState<Panel>(null)
   const presentation=usePresentation(!!panel)
@@ -51,10 +50,9 @@ export function App(){
   const [expanded,setExpanded]=useState(false)
   // Only deliberate transport actions open the second row. The map can
   // reclaim that space without changing whether Live or history is running.
-  useLayoutEffect(()=>setExpanded(playing),[playing])
   useLayoutEffect(()=>setExpanded(presentation.full),[presentation.full])
   const compact=({target}:{target:EventTarget|null})=>{
-    if(expanded&&target instanceof Element&&target.closest('#map,.tools,.mode,.plaque,.legend'))setExpanded(false)
+    if(expanded&&target instanceof Element&&target.closest('#map,.tools,.plaque,.legend'))setExpanded(false)
   }
   const [manual,setManual]=useState<number|null>(null)
   const [pick,setPick]=useState<Pick|null>(null)
@@ -74,18 +72,19 @@ export function App(){
   const day=manual===null?end:Math.max(start,Math.min(manual,end))
   const instant=Math.min(endOf(day),data?.time??Date.now())
   const live=liveAt(liveOn,day,end,playing)
-  const background=live?liveOpacity:opacity
+  const atRest=day===end&&!playing
+  useLayoutEffect(()=>{if(atRest)setExpanded(false)},[atRest])
   const sound=useSound(saved.audible,historySound,live)
   const playback:Playback={
     speed,cycle:()=>setSpeed(v=>v===1?2:v===2?.5:1),audible:sound.audible,toggleSound:sound.toggle,
     full:presentation.full,toggleFull:presentation.toggle,expanded,expand:()=>setExpanded(true)
   }
   useEffect(()=>{
-    const save=()=>remember({history:historySound,speed,audible:sound.audible,opacity,visible,range,live:liveOn,gaps:showGaps,liveOpacity})
+    const save=()=>remember({history:historySound,speed,audible:sound.audible,opacity,visible,range,live:liveOn,gaps:showGaps})
     const timer=setTimeout(save,120)
     window.addEventListener('pagehide',save)
     return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
-  },[historySound,speed,sound.audible,opacity,visible,range,liveOn,showGaps,liveOpacity])
+  },[historySound,speed,sound.audible,opacity,visible,range,liveOn,showGaps])
   const canPlan=day===end&&!playing&&!!data
   const plans=usePlans(canPlan)
   const {stop,preview,trials,draft,placing}=plans
@@ -123,6 +122,14 @@ export function App(){
     setLiveOn(!liveOn)
   },[liveOn])
   const changeDay=useCallback((n:number)=>{setManual(n>=end?null:n)},[end])
+  const toggleHistory=useCallback(()=>{
+    if(start>=end)return
+    if(!playing){
+      if(day===end)changeDay(start)
+      setExpanded(true)
+    }
+    setPlaying(!playing)
+  },[start,end,day,playing,changeDay])
   useEffect(()=>{
     try{
       const a=new Atlas(mapEl.current!,{
@@ -228,8 +235,8 @@ export function App(){
   },[day,current,playing,live])
   useEffect(()=>{
     atlas.current?.set({range,sites,time:instant,point:picked?.point??null,only,visible,
-      opacity:background,adjusted,cells:measurements,live,gaps})
-  },[sites,instant,picked,only,visible,background,adjusted,measurements,range,live,gaps])
+      opacity,adjusted,cells:measurements,gaps})
+  },[sites,instant,picked,only,visible,opacity,adjusted,measurements,range,gaps])
   useEffect(()=>{
     if(pick?.site&&!current.some(s=>s.id===pick.site?.id))close()
     if(isolated&&!station)setIsolated(null)
@@ -253,15 +260,12 @@ export function App(){
       if(e.key.toLowerCase()==='m')void sound.toggle()
       if(e.key.toLowerCase()==='k'||(e.code==='Space'&&!(e.target instanceof HTMLButtonElement))){
         e.preventDefault()
-        if(start<end){
-          if(!playing&&day===end)changeDay(start)
-          setPlaying(!playing)
-        }
+        toggleHistory()
       }
     }
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
-  },[placing,stop,panel,close,open,isolated,presentation.full,presentation.toggle,sound.toggle,live,playing,day,changeDay,start,end])
+  },[placing,stop,panel,close,open,isolated,presentation.full,presentation.toggle,sound.toggle,toggleHistory])
   useEffect(()=>{
     if(!notice)return
     const t=setTimeout(()=>setNotice(''),notice===THANKS?3800:6500)
@@ -326,9 +330,9 @@ export function App(){
       <i/>{trials.length} preview{trials.length===1?'':'s'} · Manage</button>}
     {warning&&<div className="surface warning" role="status">{warning}{!notice&&!sound.issue&&!error&&
       <button className="icon" aria-label="Retry loading" onClick={()=>{if(status.mapError)location.reload();else{void refresh();atlas.current?.request()}}}><RotateCw size={15}/></button>}</div>}
-    <Legend {...scale} live={live} range={range} open={()=>open('layers')} expanded={panel==='layers'}/>
+    <Legend {...scale} range={range} open={()=>open('layers')} expanded={panel==='layers'}/>
     <Timeline start={start} end={end} day={day} playing={playing} setPlaying={setPlaying} setDay={changeDay}
-      settings={playback} liveOn={liveOn} summary={live?summary:undefined}/>
+      settings={playback} toggleHistory={toggleHistory} summary={live?summary:undefined}/>
     {presentation.hint&&!presentation.hidden&&!panel&&<div role="status" className="surface screen-hint">{presentation.hint}</div>}
     {presentation.full&&<div className="presentation-caption" aria-hidden>
       <b>{live?summary.status:outputDate(day)}</b><span>{live?summary.relays+' relays · last minute':current.length+' repeaters'}</span>
@@ -336,7 +340,7 @@ export function App(){
     <Credits about={()=>open('about')}/>
     {panel&&<Shell key={panel} kind={panel} close={close} title={panel==='plans'?'Repeater placement':panel==='search'?'Search':panel==='layers'?'Map options':panel==='about'?'Signal strength':pick?.site?.name??pick?.name??'Signal at this point'}>
       {panel==='plans'&&<TestList actions={actions}/>}
-      {panel==='layers'&&<Layers historySound={historySound} setHistorySound={setHistorySound} tests={plans.plans.items.length} manage={()=>open('plans')} live={live} opacity={background} setOpacity={live?setLiveOpacity:setOpacity}
+      {panel==='layers'&&<Layers historySound={historySound} setHistorySound={setHistorySound} tests={plans.plans.items.length} manage={()=>open('plans')} opacity={opacity} setOpacity={setOpacity}
         gaps={showGaps} setGaps={setShowGaps} isolated={!!only} areaError={status.areaError}
         {...{data,instant,visible,setVisible,importFile,adjusted,range,setRange}} historical={day<end}
         cells={measurements} available={!!(imported||data?.measurements)} hasImport={imported} loading={fileBusy}

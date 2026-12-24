@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useId, type ReactNode } from 'react'
-import { Activity, Pause, CircleHelp,Check,Info,LocateFixed, Minus, Plus, Radio, Search, X, SlidersHorizontal } from 'lucide-react'
+import { CircleHelp,Check,Info,LocateFixed, Minus, Plus, Radio, Search, X, SlidersHorizontal } from 'lucide-react'
 import {gradient,dbLabel,type Scale} from '../model/colour'
 export type Panel='plans'|'search'|'layers'|'about'|'point'|null
 export function Shell({title,children,close,kind}:{title:string;children:ReactNode;close:()=>void;kind:Panel}){
@@ -32,28 +32,24 @@ export function Plaque({title,open,expanded,loading,live,liveOn,toggleLive,thank
       </button>
     </h1>
     <span role="status" className="publish-status">{thanks&&'Report published. '+thanks}</span>
-    <button className="surface mode" onClick={toggleLive} aria-pressed={liveOn}
-      title={live?'Turn off live activity':liveOn?'Live will resume on Today':'Show live activity on Today'}
-      aria-label={liveOn&&!live?'Live activity, paused until Today':'Live activity'}>
-      {liveOn&&!live?<Pause size={16}/>:<Activity size={17}/>}<span>Live</span>
+    <button className="surface mode" role="switch" onClick={toggleLive} aria-checked={liveOn}
+      aria-label="Live activity" aria-description={liveOn&&!live?'Resumes on Today':undefined}
+      title={live?'Turn off live activity':liveOn?'Live resumes on Today. Turn off live activity.':'Show live activity on Today'}>
+      Live <span className="live-switch" aria-hidden="true"/>
     </button>
   </header>
 }
-export function Legend({metres,width,range,open,expanded,live}:{live:boolean;range:Scale;metres:number;width:number;open:()=>void;expanded:boolean}){
+export function Legend({metres,width,range,open,expanded}:{range:Scale;metres:number;width:number;open:()=>void;expanded:boolean}){
   const [unit,val]=metres>=1000?['km',metres/1000]:['m',metres]
   return <div className="key-stack">
     <div className="scale" style={{width:Math.round(width)}} aria-label={val+' '+unit}>
       <span>0</span>{width>84&&<span>{val/2}</span>}<span>{val} {unit}</span>
     </div>
-    {live?<button className="surface legend live-key" onClick={open} aria-label="Live map options" aria-expanded={expanded}>
-      <strong>Relay activity <SlidersHorizontal strokeWidth={1.8}/></strong>
-      <span className="gradient"/>
-      <span className="extremes"><span>1 min ago</span><span>Now</span></span>
-    </button>:<button className="surface legend" onClick={open} aria-label="Adjust the signal strength range" aria-expanded={expanded}>
+    <button className="surface legend" onClick={open} aria-label="Adjust the signal strength range" aria-expanded={expanded}>
       <strong>Signal strength <SlidersHorizontal strokeWidth={1.8}/></strong>
       <span className="gradient" style={{background:gradient}}/>
       <span className="extremes"><span>{dbLabel(range.low)}</span><span>{dbLabel(range.high)}</span></span>
-    </button>}
+    </button>
   </div>
 }
 export function Credits({about}:{about:()=>void}){
