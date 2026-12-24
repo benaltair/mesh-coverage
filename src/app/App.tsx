@@ -3,7 +3,7 @@ import { X, RotateCw, RadioTower } from 'lucide-react'
 import { Atlas,type Pick } from '../map/atlas'
 import {PlanMarkers} from '../map/markers'
 import {toSite} from '../model/planning'
-import {samePin,reported} from '../model/antenna'
+import {MAX_SHIFT,samePin,reported} from '../model/antenna'
 import {usePlans} from './usePlans'
 import {TestList,type Editing} from './HeightEditor'
 import { Motion } from '../map/motion'
@@ -23,6 +23,7 @@ import { Layers,About,PointPanel,SearchPanel } from './Panels'
 import './app.css'
 import './player.css'
 
+const THANKS='Thank you for contributing!'
 const EMPTY:Site[]=[]
 const NONE:Observation[]=[]
 const init={busy:true,failure:'',resolution:0,used:0,mapError:false}
@@ -147,16 +148,16 @@ export function App(){
     },
     apply(row){
       apply(row);plans.note(row);stop()
-      setNotice(row.unchanged?'Already up to date.':row.undo?'Community report published.':'Previous settings restored.')
+      setNotice(row.unchanged?'Already up to date.':row.undo?THANKS:'Previous settings restored.')
     }
   }
   useEffect(()=>{
     intercept.current=p=>{
       if(performance.now()<ignorePick.current)return true
       if(placing){actions.add(p.point);return true}
-      if(draft?.position&&!draft.review){
-        if(distance(reported(draft.site),p.point)<=50){setNotice('');plans.move(draft.site.id,p.point)}
-        else setNotice('Choose a point inside the 50 m circle.')
+      if(draft&&!draft.review){
+        if(distance(reported(draft.site),p.point)<=MAX_SHIFT){setNotice('');plans.move(draft.site.id,p.point)}
+        else setNotice('Choose a point inside the 150 m circle.')
       }
       return !!draft
     }
@@ -168,15 +169,11 @@ export function App(){
   const positioning=!!draft?.position
   const reviewing=!!draft?.review
   const target=useRef(editingSite)
-  const priorZoom=useRef<number|null>(null)
   useEffect(()=>{target.current=editingSite},[editingSite])
   useEffect(()=>{
     const button=target.current
     const sheet=document.querySelector<HTMLElement>('.panel.point')
-    if(!button||!sheet||!atlas.current){priorZoom.current=null;return}
-    const restoreZoom=!positioning?priorZoom.current:null
-    if(positioning&&priorZoom.current===null)priorZoom.current=atlas.current.map.getZoom()
-    if(!positioning)priorZoom.current=null
+    if(!button||!sheet||!atlas.current)return
     sheet.scrollTop=0
     let last=''
     const refit=()=>{
@@ -186,8 +183,8 @@ export function App(){
       const size=[root.clientWidth,root.clientHeight,sheet.clientWidth,sheet.clientHeight].join(':')
       if(size===last)return
       last=size
-      const precise=positioning||(!s.local&&root.clientWidth>720&&root.clientHeight>520&&!reviewing)
-      a.focusPin(precise?reported(s):[s.lon,s.lat],precise,restoreZoom)
+      const precise=!s.local&&!reviewing
+      a.focusPin(precise?reported(s):[s.lon,s.lat],precise)
     }
     refit()
     const observer=new ResizeObserver(refit)
@@ -255,7 +252,7 @@ export function App(){
   },[placing,stop,panel,close,open,isolated,presentation.full,presentation.toggle,sound.toggle,live,playing,day,changeDay,start,end])
   useEffect(()=>{
     if(!notice)return
-    const t=setTimeout(()=>setNotice(''),6500)
+    const t=setTimeout(()=>setNotice(''),notice===THANKS?3800:6500)
     return ()=>clearTimeout(t)
   },[notice])
 
@@ -299,7 +296,7 @@ export function App(){
   }
 
   const title=live?'Live mesh activity':station?'Single repeater':preview||trials.length?'Coverage preview':adjusted?'Adjusted mesh coverage':'Predicted mesh coverage'
-  const warning=error||status.failure||notice||sound.issue||(failure&&data?'Using saved repeater data.':failure)||
+  const warning=error||status.failure||(notice!==THANKS&&notice)||sound.issue||(failure&&data?'Using saved repeater data.':failure)||
     (data?.outdated?'Ridgeline is unavailable. Showing data from '+new Date(data.time).toLocaleDateString('en-CA')+'.':'')||
     (data?.heightIssue?'Community heights are unavailable. Showing 4 m assumptions.':'')||
     (status.mapError?'Some basemap features could not load.':'')
@@ -307,7 +304,7 @@ export function App(){
     data-grid={status.resolution} data-busy={status.busy} data-count={current.length}
     aria-label="Mesh coverage">
     <div ref={mapEl} id="map" />
-    <Plaque live={live} switchMode={switchMode} title={title} expanded={panel==='layers'} open={()=>open('layers')} loading={!error&&!failure&&(status.busy||pending)}/>
+    <Plaque thanks={notice===THANKS?THANKS:''} live={live} switchMode={switchMode} title={title} expanded={panel==='layers'} open={()=>open('layers')} loading={!error&&!failure&&(status.busy||pending)}/>
     <MapButtons panel={panel} open={open} zoom={n=>atlas.current?.zoom(n)} locate={locate} locating={locating}/>
     {station&&!panel&&<button className="surface single" onClick={()=>setIsolated(null)} aria-label="Show all repeaters">
       <RadioTower size={16}/><span>{station.name}</span><X size={16}/></button>}
@@ -325,7 +322,7 @@ export function App(){
       <b>{live?summary.status:outputDate(day)}</b><span>{live?summary.relays+' relays · last minute':current.length+' repeaters'}</span>
     </div>}
     <Credits about={()=>open('about')}/>
-    {panel&&<Shell key={panel} kind={panel} close={close} title={positioning?'Refine location':panel==='plans'?'Repeater placement':panel==='search'?'Search':panel==='layers'?'Map options':panel==='about'?'Signal strength':pick?.site?.name??pick?.name??'Signal at this point'}>
+    {panel&&<Shell key={panel} kind={panel} close={close} title={panel==='plans'?'Repeater placement':panel==='search'?'Search':panel==='layers'?'Map options':panel==='about'?'Signal strength':pick?.site?.name??pick?.name??'Signal at this point'}>
       {panel==='plans'&&<TestList actions={actions}/>}
       {panel==='layers'&&<Layers historySound={historySound} setHistorySound={setHistorySound} tests={plans.plans.items.length} manage={()=>open('plans')} live={live} {...{data,instant,opacity,setOpacity,visible,setVisible,importFile,adjusted,range,setRange}} historical={day<end}
         cells={measurements} available={!!(imported||data?.measurements)} hasImport={imported} loading={fileBusy}

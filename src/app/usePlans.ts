@@ -61,7 +61,7 @@ export function usePlans(active:boolean){
   const change=(v:Values)=>setDraft(d=>d&&{...d,edit:v,review:false})
   const review=(on:boolean)=>setDraft(d=>d&&{...d,review:on})
   const position=(mode:'start'|'keep'|'cancel')=>setDraft(d=>d&&{...d,review:false,
-    position:mode==='start'?d.edit:undefined,edit:mode==='cancel'&&d.position?d.position:d.edit})
+    position:mode==='start'?d.edit:undefined,edit:mode==='cancel'&&d.position?{...d.edit,pin:d.position.pin}:d.edit})
   const show=(enabled:boolean)=>setPlans(p=>({...p,enabled}))
   return {plans,temporary,trials,placing,setPlacing,draft,preview,receipts,
     stop,add,modify,move,remove,note,begin,change,review,position,show}

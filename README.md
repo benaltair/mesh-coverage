@@ -17,7 +17,7 @@ Where could a handheld radio reach the MeshCore network? How much does the ridge
 
 **Map options → Preview repeater placement** adds a yellow pin on today’s map. Drag it, adjust the height, or hide it to compare the prediction. You can keep multiple previews in this browser. They never publish.
 
-An existing repeater starts at an assumed 4 m above ground unless someone has reported a height. **Refine height & location** opens a private preview. Slide from 1 to 50 m, or type a whole number up to 100 m. A storey is roughly 3 m. On a phone, drag or tap within the 50 m circle, or use the 2 m arrows.
+An existing repeater starts at an assumed 4 m above ground unless someone has reported a height. **Refine height & location** opens a private preview. Set a height from 1 to 100 m with the slider, number field or one-metre buttons. A storey is roughly 3 m. On a phone, drag or tap within the 150 m circle, or use the 2 m arrows.
 
 Review the changes before publishing. A shared location requires permission to disclose it. Community reports are public and unverified. Turnstile protects publication. The latest publisher can reopen the editor on the same device to undo a report for one hour. Five publications per connection per hour and a regional ceiling of 32 per Pacific day protect the service. Local experimentation does not count.
 

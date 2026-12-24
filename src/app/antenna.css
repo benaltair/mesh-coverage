@@ -5,25 +5,24 @@
 }
 .edit-location{margin-top:5px;width:100%;justify-content:flex-start;gap:7px}
 .edit-location svg:last-child{margin-left:auto}
-.preview-state,.move-label,.pin-address,.height-scale,.move-location{display:flex;align-items:center;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}
+.preview-state,.move-label,.pin-address,.move-location{display:flex;align-items:center;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}
 .preview-state{color:#ffe69a;margin-bottom:10px}
 .preview-state span{margin-left:auto;font-size:12px;color:var(--muted)}
 .preview-state i,.trial-chip i{width:8px;height:8px;border-radius:2px;transform:rotate(45deg);background:var(--saffron)}
 .height-field{border-block:var(--divider);padding:12px 0 11px;margin-bottom:10px}
-.height-field label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:550}
-.height-field label span:last-child{flex:none;font-weight:400;font-size:14px}
-.height-field .height-caption strong{display:block;margin-top:4px;font-size:13px;color:#e0e9ef;font-weight:450}
-.height-field input[type=number]{appearance:textfield;background:#061117;border:var(--rim);border-radius:7px;font-size:16px;padding:6px 8px;text-align:center;width:52px;font-variant-numeric:tabular-nums}
-.height-field input[aria-invalid=true]{border-color:#ffad73}
-.height-field input::-webkit-inner-spin-button,.height-field input::-webkit-outer-spin-button{-webkit-appearance:none}
-.height-field input[type=range]{display:block;width:100%;height:34px;margin-top:1px;accent-color:var(--saffron)}
-.height-scale,.move-location{justify-content:space-between;color:var(--muted);font-size:12px}
-.height-scale{margin-top:12px;gap:4px;flex-wrap:wrap}
+.height-reading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.height-caption{font-size:14px;font-weight:550;line-height:1.25}
+.height-caption strong{display:block;margin-top:4px;font-size:13px;color:#e0e9ef;font-weight:450;font-variant-numeric:tabular-nums}
+.height-stepper{display:flex;align-items:center;flex:none;border:var(--rim);border-radius:11px;background:#1d2a33;overflow:hidden}
+.height-stepper button{min-width:44px;min-height:44px;touch-action:manipulation;color:#f2f6f9}
+.height-stepper button:disabled{opacity:.35}
+.height-stepper button:active:not(:disabled){background:#394751}
+.height-stepper span{display:flex;align-items:center;gap:1px;padding:0 6px 0 1px;height:44px;background:#071219;font-size:13px;color:var(--muted)}
+.height-stepper input{appearance:textfield;border:none;width:39px;height:42px;background:transparent;font-size:16px;font-variant-numeric:tabular-nums;text-align:center;padding:0;color:white}
+.height-stepper input:focus-visible{outline-offset:-3px}
 .height-field:has([aria-invalid=true]) .height-caption strong{color:#ffad73}
-.height-scale span{font-size:11.5px}
-.height-field input[type=range]{touch-action:pan-y;min-height:36px}
-@media(max-width:365px){.height-scale span{font-size:11px}}
-.height-field .restore{margin:2px 0 -7px}
+.height-field input::-webkit-inner-spin-button,.height-field input::-webkit-outer-spin-button{-webkit-appearance:none}
+.height-field input[type=range]{display:block;width:100%;height:40px;margin:7px 0 -7px;accent-color:var(--saffron);touch-action:pan-y}
 .move-label{min-height:28px}
 .move-label b{margin-left:auto;font-weight:600}
 .move-label button{min-height:30px}
@@ -112,7 +111,7 @@
   .refining .editor .height-field{padding-block:9px}
   .refining .editor .preview-state{margin-bottom:7px}
   .refining .height-actions{margin-top:10px}
-  .refining .height-field .restore{margin-top:0}
+  .refining .height-stepper button{min-height:44px}
   .refining .editor .height-actions button{min-height:44px}
   .is-open.refining .warning{top:calc(var(--top) + 50px);bottom:auto;pointer-events:none}
   .refining .panel .position-editor p{font-size:13px}
@@ -138,16 +137,15 @@
 }
 .panel .position-editor .note{margin:1px 0 10px}
 .panel .position-editor .pin-address{margin:-4px 0 2px}
-.app.refining:not(.positioning) #map .shift-limit{display:none}
-@media(min-width:721px) and (min-height:521px){
- .app.refining:not(.positioning) #map .shift-limit{display:block}
-}
+.position-editor{padding-top:9px}
+.app.refining #map .shift-limit{display:block}
+@media(max-width:350px){.height-caption{max-width:94px}.height-caption strong{font-size:12px}}
 @media(max-height:390px) and (min-width:501px){
  .app.refining .panel-head{padding-block:6px}
  .app.refining .panel.point{padding-bottom:10px}
  .app.refining .editor .height-field{padding-block:5px}
  .app.refining .height-field input[type=range]{margin-top:0;height:28px}
  .app.refining .editor .refine-pin{min-height:38px}
- .app.refining .editor .height-field .restore{min-height:29px;margin-bottom:-3px}
+ .app.refining .position-editor .note{font-size:11.5px}
  .app.refining .editor .note{margin:4px 0 6px;font-size:12px}
 }

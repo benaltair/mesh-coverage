@@ -1,6 +1,6 @@
 import {distance,inRegion,type LL,type Site} from './geo.ts'
-export const LOWER_HEIGHT=1,SLIDER_HEIGHT=50,UPPER_HEIGHT=100,HEIGHT_ACTION='antenna_height'
-export const maxUpdates=32,hourLimit=5,hour=3600000,MAX_SHIFT=50
+export const LOWER_HEIGHT=1,UPPER_HEIGHT=100,HEIGHT_ACTION='antenna_height'
+export const maxUpdates=32,hourLimit=5,hour=3600000,MAX_SHIFT=150,LOCATION_CHANGE=50
 export const adjustmentValid=(h:unknown):h is number|null=>h===null||
   (typeof h==='number'&&Number.isInteger(h)&&h>=LOWER_HEIGHT&&h<=UPPER_HEIGHT)
 export const pointValid=(p:unknown):p is LL=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inRegion(p[0],p[1])
@@ -25,7 +25,7 @@ export function withValues(site:Site,{metres,pin}:Values):Site{
 export function annotate(site:Site,c?:Correction):Site{
   if(!c||site.id!==c.station)return site
   const origin=reported(site)
-  const sameLocation=distance([c.lon,c.lat],origin)<MAX_SHIFT
+  const sameLocation=distance([c.lon,c.lat],origin)<LOCATION_CHANGE
   const pin=sameLocation&&pinValid(c.pin,origin)?c.pin:null
   const metres=sameLocation&&adjustmentValid(c.metres)?c.metres:null
   return {...withValues(site,{pin,metres}),heightVersion:c.changed}

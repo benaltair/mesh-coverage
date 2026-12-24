@@ -17,8 +17,8 @@ The [original concept](concept.png) and the [public map](coverage.jpg) were insp
 ## Interaction and service checks
 
 - The public desktop page loaded with the map ready, grid data visible and no failed resource requests in the recorded check. The root Cowichan Mesh site retained its original content. Both forms of the coverage URL worked.
-- A touch-enabled browser at 375 × 640 and 720 × 360 exercised the editor. Drag, tap, 2 m nudge, cancel and review were checked. In portrait, 54 m showed about 18 storeys, 100 m showed about 33, and 101 m blocked review. The 50 m slider remained available.
-- A local Turnstile test published 54 m, displayed Community reported, and restored the original height. Production testing stopped at the review screen. Requests with a bad origin, missing or invalid proof, and a height above 100 m were rejected.
+- A touch-enabled browser at 375 × 640 and 720 × 360 exercised the editor. Drag, tap, 2 m nudge, cancel and review were checked. In portrait, 54 m showed about 18 storeys, 100 m showed about 33, and 101 m blocked review. The slider reaches 100 m. One-metre buttons measured 44 px. Dragging stopped at 150 m, and Accept preserved the preview height.
+- A local Turnstile test published 54 m and 100 m, displayed Community reported, and restored the original height. The thank-you message fit in the header at 320 px. Production testing stopped at the review screen. Requests with a bad origin, missing or invalid proof, and a height above 100 m were rejected.
 - Tests covered time boundaries, feed outages, shared positions, publication races, undo, quotas, radio loss, coverage tiles, terrain profiles, preference recovery, map framing, live branch timing and audio levels.
 - Presentation controls faded and returned. The background browser exercised the presentation fallback. Native fullscreen on physical iOS hardware was not verified.
 - Two presentation exports were checked for frame size, duration, audio and sequence. The sound check used the same event scheduling and gain policy as the app. The live bridge was checked against actual observer traffic.

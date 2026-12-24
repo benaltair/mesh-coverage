@@ -1,6 +1,7 @@
 import { Map, LngLat, type CanvasSource, type GeoJSONSource, type MapMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { style } from './style'
+import { MAX_SHIFT } from '../model/antenna'
 import { corners } from '../model/field'
 import { regionalZoom,overviewZoom,limitCenter,readView,viewHash,MAX_ZOOM } from './camera'
 import { FOCUS, type LL, type Site, present, scaleAt } from '../model/geo'
@@ -232,7 +233,7 @@ export class Atlas {
       zoom:this.map.getZoom(),mobile:this.map.getContainer().clientWidth<680})
   }
   zoom(by:number){this.map.zoomTo(this.map.getZoom()+by,{duration:duration(280)})}
-  focusPin(point:LL,precise=false,restore:number|null=null){
+  focusPin(point:LL,precise=false){
     const {clientWidth:w,clientHeight:h}=this.map.getContainer()
     const sheet=document.querySelector('.panel.point')?.getBoundingClientRect()
     const top=document.querySelector('main header')?.getBoundingClientRect()
@@ -243,7 +244,7 @@ export class Atlas {
     const low=bottomSheet?sheet!.top-12:h-(h<=520?8:102)
     const high=bottomSheet?(top?.bottom??0)+9:8
     const diameter=Math.min(238,w-125,Math.max(58,low-high-32))
-    const zoom=precise?Math.min(MAX_ZOOM,Math.log2(diameter*scaleAt(point[1],0)/100)):restore??this.map.getZoom()
+    const zoom=precise?Math.min(MAX_ZOOM,Math.log2(diameter*scaleAt(point[1],0)/(2*MAX_SHIFT))):this.map.getZoom()
     const x=bottomSheet?0:Math.max(0,(left+right-w)/2)
     const y=(low+high-h)/2
     this.map.easeTo({center:point,zoom,offset:[x,y],duration:duration(300)})

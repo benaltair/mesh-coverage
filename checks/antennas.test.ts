@@ -55,14 +55,16 @@ test('production requires a successful verification bound to this host, action, 
  assert.ok(!accepts(dev,host,true,site.id,12,0))
  assert.ok(accepts(dev,'127.0.0.1',true,site.id,12,0))
 })
-test('positions never drift beyond the published 50 metre radius',()=>{
+test('positions never drift beyond the published 150 metre radius',()=>{
  const origin=reported(site)
+ assert.ok(pinValid([site.lon,site.lat+.00134],origin))
+ assert.equal(pinValid([site.lon,site.lat+.00136],origin),false)
  for(let i=0;i<500;i++){
    const p:LL=[site.lon+.05*Math.cos(i),site.lat+.03*Math.sin(i)]
    assert.ok(!pinValid(p,origin))
    const limited=limitMove(origin,p)
    assert.ok(pinValid(limited,origin))
-   assert.ok(Math.abs(distance(limited,origin)-50)<.25)
+   assert.ok(Math.abs(distance(limited,origin)-150)<.25)
    const edited=annotate(site,{...c,pin:limited})
    assert.deepEqual(reported(edited),origin)
    assert.deepEqual(values(edited).pin,limited)

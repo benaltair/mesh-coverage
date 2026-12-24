@@ -6,4 +6,4 @@ The title reads **Predicted mesh coverage**. Its info icon opens Map options. Li
 
 Historical arrivals brighten in place. In Live, gold indicates a new transmission and blue a cooling relay. The moving head of a short trace shows direction. No lasting trails or expanding rings obscure the map. During presentation, a tap or mouse movement brings back the controls.
 
-Small screens use a bottom sheet. The height and estimated storeys sit above the slider. Location refinement gets a separate map view with a large handle, a bounded tap area and small directional adjustments. Preview pins use yellow diamonds so they remain distinct from public repeaters. Changes are private until reviewed and explicitly published.
+Small screens use a bottom sheet. The height and estimated storeys sit above the slider. The location handle stays visible while you adjust the height. Tap within the 150 m circle or open the directional buttons for small adjustments. Preview pins use yellow diamonds so they remain distinct from public repeaters. Changes are private until reviewed and explicitly published.

@@ -1,6 +1,6 @@
 import {writeDay,dailySites} from './days.ts'
 import {accepts} from './siteverify.ts'
-import {adjustmentValid,hour,hourLimit,pinValid,samePin,values,annotate,type Correction,type Values} from '../src/model/antenna.ts'
+import {adjustmentValid,hour,hourLimit,LOCATION_CHANGE,pinValid,samePin,values,annotate,type Correction,type Values} from '../src/model/antenna.ts'
 import {dayOf,distance,inRegion,present,type Snapshot} from '../src/model/geo.ts'
 import {readMap} from './history.ts'
 import {boundedJSON} from './ridgeline.ts'
@@ -68,7 +68,7 @@ export async function submitHeight(request:Request,env:Env){
   if(typeof station!=='string'||!/^[0-9A-F]{16}$/.test(station)||!adjustmentValid(metres)||
      typeof lat!=='number'||typeof lon!=='number'||!inRegion(lon,lat)||
      typeof version!=='number'||!Number.isSafeInteger(version)||version<0)return reject('Use a current repeater and a whole height from 1 to 100 m.')
-  if(!pinValid(pin,[lon,lat]))return reject('Keep the pin within 50 m of the reported site.')
+  if(!pinValid(pin,[lon,lat]))return reject('Keep the pin within 150 m of the reported site.')
   const reversing=undo!==undefined
   if(reversing&&(typeof undo!=='string'||!/^[a-f0-9-]{36}$/.test(undo)||metres!==null||pin!==null))
     return reject('Invalid undo request.')
@@ -92,7 +92,7 @@ export async function submitHeight(request:Request,env:Env){
     const site=current?.sites.find(s=>s.id===station&&present(s,now)&&!s.until)
     if(!current||current.outdated)return reject('Wait for fresh repeater data before editing.',503)
     if(!site)return reject('Choose a current fixed repeater.',409)
-    if(distance([site.lon,site.lat],[lon,lat])>=50)return reject('This repeater has moved. Refresh the map to check its new position.',409)
+    if(distance([site.lon,site.lat],[lon,lat])>=LOCATION_CHANGE)return reject('This repeater has moved. Refresh the map to check its new position.',409)
     const db=env.HEIGHTS
     const raw=await db.prepare('SELECT '+publicFields+',receipt,prior FROM antennas WHERE station=?').bind(station).first<Stored>()
     const old=raw?publicRow(raw):undefined
@@ -110,7 +110,7 @@ export async function submitHeight(request:Request,env:Env){
       if(result.meta.changes!==1)return reject('This edit is no longer current.',409)
       return reply({...row,metres:prior.metres,pin:prior.pin})
     }
-    if(!pinValid(pin,[site.lon,site.lat]))return reject('Keep the pin within 50 m of the current reported position.')
+    if(!pinValid(pin,[site.lon,site.lat]))return reject('Keep the pin within 150 m of the current reported position.')
     if(!samePin(before.pin,pin)){
       if(confirmLocation!==true)return reject('Confirm that you have permission to publish the location.',403)
     }else if(before.metres===metres)return reply({...row,changed:version,unchanged:true})

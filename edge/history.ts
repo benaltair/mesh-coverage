@@ -1,3 +1,4 @@
+import {LOCATION_CHANGE} from '../src/model/antenna.ts'
 import {DAY, EXPIRY, dayOf, distance, endOf, type Site, type Snapshot} from '../src/model/geo.ts'
 import {acquire, directory, TTL, type Get, type Store} from './ridgeline.ts'
 
@@ -41,7 +42,7 @@ export function extend(prev:Snapshot|null, fresh:Snapshot):Snapshot {
       continue
     }
     const first=Math.min(old.first,s.first)
-    const moved=distance([s.lon,s.lat],[old.lon,old.lat])>=50
+    const moved=distance([s.lon,s.lat],[old.lon,old.lat])>=LOCATION_CHANGE
     const returned=old.last+EXPIRY<prev.time&&s.last>old.last+EXPIRY
     let from=old.from
     if((moved||returned)&&(old.from??first)<start){
@@ -79,7 +80,7 @@ export async function collect(store:Store,now:number,get:Get=fetch){
     const changed=active.length!==next.sites.length||next.sites.some(s=>{
       const p=previousById.get(s.id)
       return !p||p.name!==s.name||p.first>s.first||
-        distance([s.lon,s.lat],[p.lon,p.lat])>=50||
+        distance([s.lon,s.lat],[p.lon,p.lat])>=LOCATION_CHANGE||
         (p.last+EXPIRY>=old.time)!==(s.last+EXPIRY>=now)
     })
     if(!changed)return old
