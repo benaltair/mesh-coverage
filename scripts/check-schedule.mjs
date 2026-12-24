@@ -18,12 +18,25 @@ function node(i) {
 const rows=Array.from({length:340},(_,i)=>node(i+1))
 rows.push({...node(500),role:'Companion'},{...node(501),name:'trUckPEter'})
 let requests=0
-const mf=new Miniflare(convertV4MiniflareOptions({workers:[{
+const mf=new Miniflare(convertV4MiniflareOptions({unsafeInspectDurableObjects:true,workers:[{
   name:'coverage',modules:true,scriptPath:'.cloudflare/output/v1/workers/default/bundle/index.js',
   compatibilityDate:'2026-12-24',kvNamespaces:['CACHE'],d1Databases:['HEIGHTS'],
+  additionalUnboundDurableObjects:[{className:'DirectoryRefresh',useSQLite:true}],
   outboundService:async req=>{
     assert.equal(req.url,'https://ridgeline.meshbc.ca/api/nodes')
     requests++
+    if(requests===7){
+      // Oversized, chunked, and syntactically valid. The byte guard must
+      // reject the body even when no Content-Length was sent.
+      return new Response(new ReadableStream({
+        start(c){
+          const bytes=new TextEncoder()
+          for(let i=0;i<65;i++)c.enqueue(bytes.encode(' '.repeat(65536)))
+          c.enqueue(bytes.encode(JSON.stringify(rows)))
+          c.close()
+        }
+      }))
+    }
     if(requests===1){
       // Split a UTF-8 character across two native readAtLeast buffers.
       const payload=JSON.stringify(rows)
@@ -41,17 +54,27 @@ try{
     for(const stmt of sql)await db.prepare(stmt).run()
   }
   const worker=await mf.getWorker('coverage')
-  const tick=async()=>{
-    const scheduled=await worker.scheduled({cron:'*/15 * * * *'})
+  let cursor=base-6*900000
+  const deliver=async scheduledTime=>{
+    const scheduled=await worker.scheduled({cron:'*/15 * * * *',scheduledTime})
     assert.equal(scheduled.outcome,'ok')
+  }
+  const tick=async(copies=1)=>{
+    cursor+=900000
+    await Promise.all(Array.from({length:copies},()=>deliver(cursor)))
     const {captured,sites}=await db.prepare('SELECT captured,sites FROM coverage_days ORDER BY day DESC LIMIT 1').first()
     return {captured,sites:JSON.parse(sites)}
   }
-  const baseline=await tick()
+  const baseline=await tick(2)
+  assert.equal(requests,1,'concurrent deliveries should share a single poll')
   assert.equal(baseline.sites.length,340)
   assert.ok(baseline.sites.every(s=>!s.extra&&!s.keySuffix))
   assert.equal(baseline.sites[0].name,rows[0].name)
   assert.equal(baseline.sites.at(-1).name,rows[339].name)
+  await mf.unsafeEvictDurableObject('coverage','DirectoryRefresh',{name:'ridgeline.meshbc.ca'})
+  await deliver(cursor)
+  await deliver(cursor-900000)
+  assert.equal(requests,1,'ignore duplicate and late deliveries')
   const same=await tick()
   assert.equal(same.captured,baseline.captured)
 
@@ -80,5 +103,17 @@ try{
   const stable=await tick()
   assert.deepEqual(stable,moved)
   assert.equal(requests,6)
-  console.log('Verified six scheduled refreshes including a split UTF-8 name, a correction, a new site, relocation, filtering, removal and stable reordering.')
+  const cache=await mf.getKVNamespace('CACHE','coverage')
+  const prior=await cache.get('timeline-v1')
+  const failed=await worker.scheduled({cron:'*/15 * * * *',scheduledTime:cursor+900000})
+  assert.equal(failed.outcome,'exception')
+  assert.equal(requests,7)
+  assert.equal((await db.prepare('SELECT MAX(captured) AS time FROM coverage_days').first()).time,stable.captured)
+  assert.equal(await cache.get('timeline-v1'),prior)
+  await mf.unsafeEvictDurableObject('coverage','DirectoryRefresh',{name:'ridgeline.meshbc.ca'})
+  await deliver(cursor+900000)
+  assert.equal(requests,8,'failed tick stays retryable')
+  await deliver(cursor+900000)
+  assert.equal(requests,8)
+  console.log('Verified seven successful refreshes, duplicate delivery, eviction, correction, site changes and recovery from an oversized response.')
 }finally{await mf.dispose()}

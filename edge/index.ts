@@ -1,3 +1,4 @@
+import { DurableObject } from 'cloudflare:workers'
 import { withHeights,submitHeight,archiveInputs,archiveDay } from './antenna.ts'
 import { live } from './live.ts'
 import { regional } from './meshmapper.ts'
@@ -7,14 +8,40 @@ function json(data: unknown, status=200) {
   return Response.json(data,{status,headers:{'Cache-Control':status===200?'public, max-age=60':'no-store',
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}})
 }
-export default {
-  async scheduled(_event,env,ctx) {
+// One writer per regional timeline. The persisted tick makes a duplicate
+// delivery harmless even after eviction. Serialize only the directory work,
+// never the public map, editing requests or Live sockets.
+export class DirectoryRefresh extends DurableObject<Env> {
+  #running?:Promise<void>
+
+  async refresh(tick:number):Promise<void>{
+    if(!Number.isSafeInteger(tick)||tick<=0)throw Error('Invalid scheduled time')
+    while(this.#running)await this.#running
+    const {kv}=this.ctx.storage
+    if(tick<=(kv.get<number>('completed')??0))return
+    this.#running=this.#update()
+    try{
+      await this.#running
+      kv.put('completed',tick)
+    }finally{this.#running=undefined}
+  }
+
+  async #update(){
     const now=Date.now()
-    const inputs=archiveInputs(env,now)
-    ctx.waitUntil(inputs)
-    const result=await collect(env.CACHE,now)
-    await archiveDay(env.HEIGHTS,result,now,await inputs)
-    console.log(JSON.stringify({event:'directory_refresh',count:result.sites.length,time:result.time}))
+    const [history,inputs]=await Promise.allSettled([
+      collect(this.env.CACHE,now),archiveInputs(this.env,now)
+    ])
+    if(history.status==='rejected')throw history.reason
+    if(inputs.status==='rejected')throw inputs.reason
+    await archiveDay(this.env.HEIGHTS,history.value,now,inputs.value)
+    console.log(JSON.stringify({event:'directory_refresh',count:history.value.sites.length,time:history.value.time}))
+  }
+}
+
+export default {
+  async scheduled(event,_env,ctx) {
+    const directory=ctx.exports.DirectoryRefresh.getByName('ridgeline.meshbc.ca')
+    await directory.refresh(event.scheduledTime)
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url)

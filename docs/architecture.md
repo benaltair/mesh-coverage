@@ -28,10 +28,13 @@ The prediction worker reads the signal field for the selected date, including an
 
 ## Directory and storage
 
-The scheduled Worker asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for the directory every 15 minutes. It accepts repeater records with plausible coordinates and times and excludes car-marked sites from the estimate. A failed or suspiciously incomplete poll leaves the last usable history in place.
+Every 15 minutes the scheduled Worker calls the regional directory’s SQLite-backed Durable Object over [internal RPC](https://developers.cloudflare.com/workers/runtime-apis/context/#exports). It serializes requests for that directory and records the scheduled time after the timeline and daily archive have succeeded. A duplicate or older trigger can then return without fetching data, even after the object has left memory. The object has no inbound public route, socket, alarm or background timer between checks.
+
+The collector asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for the directory. It accepts repeater records with plausible coordinates and times and excludes car-marked sites from the estimate. A failed or suspiciously incomplete poll leaves the last usable history in place. A failed update stays eligible for retry.
 
 | Store | Contents | Timing |
 | --- | --- | --- |
+| Durable Object | Time of the last completed trigger for the regional directory | Replaced after a successful check |
 | KV | Location intervals and last sightings | Changes on refresh, routine timestamps about hourly, closed intervals retained for a year |
 | KV | Daily recovery copies | 14 days |
 | D1 | Public antenna heights and refined pins | One current report per station |
@@ -54,11 +57,15 @@ The browser resolves unambiguous public repeater prefixes, preserves gaps and sc
 
 ## Resource use
 
-The schedule runs 96 times per day. On a stable network, expect roughly 24 timeline writes and one recovery copy per day. A change on every poll would require 96 timeline writes, one recovery copy and up to 96 daily-row upserts. Monitor scheduled CPU time separately against the [Workers Free limit](https://developers.cloudflare.com/workers/platform/limits/#cpu-time), especially as the directory grows. Publication, retries, traffic, optional measurements and other Workers in the account add usage. Static assets carry most of the bytes. No always-on server or Durable Object is required. Check current [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [KV](https://developers.cloudflare.com/kv/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) quotas before expanding. For a large simultaneous audience, consider sharing the upstream subscription across viewers.
+The schedule runs 96 times per day. Each trigger sends one internal request. Directory parsing and the archive update have the [Durable Object CPU budget](https://developers.cloudflare.com/durable-objects/platform/limits/). The [Worker CPU budget](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) applies to dispatching the call. The map and Live connections run independently.
+
+At one second of active time per check, a 128 MB object would use about 12 GB-s per day. This is an example, and the actual time includes waiting for upstream data and storage. Compare measured usage against Cloudflare’s [Durable Objects allowances](https://developers.cloudflare.com/durable-objects/platform/pricing/). The collector clears the network timeout when the request ends and can sleep after a refresh.
+
+On a stable network, expect roughly 24 timeline writes and one recovery copy per day. A change on every poll would require 96 timeline writes, one recovery copy and up to 96 daily-row upserts. Publication, retries, traffic, optional measurements and other Workers in the account add usage. Static assets carry most of the bytes. Check current [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [KV](https://developers.cloudflare.com/kv/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) quotas before expanding. For a large simultaneous audience, consider sharing the upstream subscription across viewers.
 
 ## Deployment
 
-The checked-in configuration describes the public URL and local development defaults. Deployment identifiers, secrets, field observations and local Worker state are ignored.
+The checked-in configuration describes the public URL and local development defaults. The Cloudflare CLI creates the SQLite-backed `DirectoryRefresh` class from `worker.exports` on first deployment. The Worker uses `ctx.exports` to call it. No separate object identifier or service credential is needed. Deployment identifiers, secrets, field observations and local Worker state are ignored.
 
 1. Set up a KV namespace, a D1 database and a Turnstile widget restricted to the production hostname. The map uses `mesh.cowichan.org`. For a fork, update the Cloudflare route, allowed origins, widget hostname, site verification, WebSocket policy and release assertions together.
 2. Apply the SQL files in `migrations/` once in numerical order. The third adds a 100 m column while retaining pre-existing reports and undo proofs. Apply schema changes before publishing a Worker that reads them.

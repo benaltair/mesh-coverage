@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from 'node:fs'
-import { bindings, defineConfig, triggers } from 'cf/config'
+import { bindings, defineConfig, exports, triggers } from 'cf/config'
 import * as entrypoint from './edge/index.ts' with { type: 'cf-worker' }
 
 // Local deployment identifiers stay outside the repository and client.
@@ -10,6 +10,7 @@ export default defineConfig({
   worker: {
     name: 'cowichan-mesh-coverage',
     entrypoint,
+    exports: { DirectoryRefresh: exports.durableObject({ storage: 'sqlite' }) },
     compatibilityDate: '2026-12-24',
     workersDev: false,
     previewUrls: false,

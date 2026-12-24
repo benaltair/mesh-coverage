@@ -40,7 +40,7 @@ The two 25-second demos use three excerpts of observer traffic on 24 December 20
 
 - **Predictions** model the strongest 909 MHz path to an outdoor handheld 1.5 m above ground. The model assumes 22 dBm EIRP and 10 dB of additional loss. It traces up to 120 km. It cannot guarantee reception indoors or a return path.
 - **Fixed repeaters** exclude vehicle emoji and names containing TruckPeater, TruckPeter, CarPeater or CarPeter in any capitalization. Other names containing “mobile” stay eligible.
-- **History** begins with Ridgeline’s first and last observations. A site drops out after seven days without a sighting or when it disappears from the directory. Positions before collection began are estimates. Moves of at least 50 m create new daily intervals. Current community corrections apply to that location throughout its interval. Temporary outages may be missing.
+- **History** begins with Ridgeline’s first and last observations. A scheduled refresh checks the directory every 15 minutes. A site drops out after seven days without a sighting or when it disappears from the directory. Positions before collection began are estimates. Moves of at least 50 m create new daily intervals. Current community corrections apply to that location throughout its interval. Temporary outages may be missing.
 - **Live** uses observed flood paths. Only consecutive, unambiguous relay identifiers get a line. A missing line can mean an observer missed the path or several repeaters share a short identifier. Direct and trace packets do not create inferred links.
 - **Measurements** are optional. Import a MeshMapper Coverage JSON or All Pings CSV in Map options. On today’s combined view, nearby observations influence colour within 450 m. The dBm value stays a prediction. The file remains in the current tab. An approved regional [MeshMapper key](https://wiki.meshmapper.net/coverage-api/) is required for an automatic feed.
 
@@ -56,7 +56,7 @@ npm run test:worker
 npm run dev
 ```
 
-Open the printed local URL with `/coverage/` appended. Development uses local KV and D1 state and Cloudflare’s test widget on localhost. An internet connection supplies Ridgeline and basemap data. `npm run build` generates the Worker types, checks both TypeScript projects and builds the Worker and static assets. Use `npm run check` for subsequent type checks. `npm run test:worker` runs six refreshes of the built Worker using temporary bindings and a synthetic directory. It never calls Ridgeline or publishes an edit.
+Open the printed local URL with `/coverage/` appended. Development uses local KV and D1 state and Cloudflare’s test widget on localhost. An internet connection supplies Ridgeline and basemap data. `npm run build` generates the Worker types, checks both TypeScript projects and builds the Worker and static assets. Use `npm run check` for subsequent type checks. `npm run test:worker` runs the built Worker and its directory collector with temporary storage and a synthetic directory. It verifies duplicate delivery, recovery after an oversized response and seven successful refreshes. It never calls Ridgeline or publishes an edit.
 
 See the [implementation and deployment guide](docs/architecture.md), [design notes](docs/design.md), and [verification notes](docs/verification.md).
 

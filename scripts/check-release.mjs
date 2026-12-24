@@ -6,6 +6,7 @@ assert.match(target.kvId,/^[a-f0-9]{32}$/)
 const root='.cloudflare/output/v1/workers/default/'
 const deploy=JSON.parse(read(root+'worker.config.json','utf8'))
 assert.equal(deploy.name,'cowichan-mesh-coverage')
+assert.deepEqual(deploy.exports,{DirectoryRefresh:{type:'durable-object',storage:'sqlite'}})
 assert.deepEqual(deploy.triggers,[{type:'fetch',pattern:'mesh.cowichan.org/coverage*',zone:'cowichan.org'},{type:'scheduled',schedule:'*/15 * * * *'}])
 assert.equal(deploy.assets.basePath,'/coverage')
 assert.equal(deploy.workersDev,false)

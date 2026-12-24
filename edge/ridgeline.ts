@@ -78,9 +78,15 @@ export interface Store {
 export type Get = (url:string, options:RequestInit)=>Promise<Response>
 export const RIDGE = 'https://ridgeline.meshbc.ca/api/nodes'
 export async function acquire(now:number,get:Get,previous?:Snapshot|null) {
-  const res = await get(RIDGE, {redirect:'error',signal:AbortSignal.timeout(9000),
-    headers:{'User-Agent':'CowichanMeshCoverage/1.0 (+https://mesh.cowichan.org/coverage)',Accept:'application/json'}})
-  const fresh=indexSites(await boundedJSON(res, 4*1024*1024), now)
+  const controller=new AbortController()
+  const deadline=setTimeout(()=>controller.abort(),9000)
+  let rows:unknown
+  try{
+    const res=await get(RIDGE,{redirect:'error',signal:controller.signal,
+      headers:{'User-Agent':'CowichanMeshCoverage/1.0 (+https://mesh.cowichan.org/coverage)',Accept:'application/json'}})
+    rows=await boundedJSON(res,4*1024*1024)
+  }finally{clearTimeout(deadline)}
+  const fresh=indexSites(rows,now)
   if(fresh.size<10||previous&&now-previous.time<DAY&&fresh.size*2<previous.sites.length&&
     fresh.size*2<previous.sites.filter(s=>!s.until).length)throw Error('Partial directory')
   return fresh
