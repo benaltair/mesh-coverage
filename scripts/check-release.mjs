@@ -1,4 +1,4 @@
-import {readFileSync as read, readdirSync, statSync} from 'node:fs'
+import {readFileSync as read, readdirSync, statSync, existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const target=JSON.parse(read('private/cloudflare.json','utf8'))
 assert.match(target.accountId,/^[a-f0-9]{32}$/)
@@ -22,12 +22,26 @@ const code=read(root+'bundle/index.js','utf8')
 assert.ok(!code.includes('1x000000')&&!code.includes('CREATE TABLE'),'Unexpected development-only code')
 assert.ok(code.includes('antenna_height')&&code.includes('turnstile/v0/siteverify'))
 const output=root+'assets/'
+const rules=read(output+'.assetsignore','utf8')
+assert.equal(rules,read('public/.assetsignore','utf8'))
+assert.deepEqual(rules.split('\n').filter(s=>s&&!s.startsWith('#')),[
+  '/terrain/v1/**/* [0-9]*.webp','/terrain/v1/**/* [0-9]*.bin'
+])
 const catalog=JSON.parse(read('src/model/catalog.json','utf8'))
 let files=0,bytes=0
 const assets=new Set()
 for(const key of readdirSync(output,{recursive:true})){
   const item=statSync(output+key)
-  if(!item.isFile())continue
+  if(!item.isFile()||key==='.assetsignore')continue
+  // Only tolerate a numbered output copy when the deployment excludes
+  // it and the matching, canonical source and output files both exist.
+  const copy=/^(terrain\/v1\/\d+\/\d+-\d+(?:\.shade)?) \d+(\.(?:webp|bin))$/.exec(key)
+  if(copy){
+    const source=copy[1]+copy[2]
+    assert.ok(!existsSync('public/'+key)&&existsSync('public/'+source),key)
+    assert.equal(statSync(output+source).size,item.size,key)
+    continue
+  }
   files++;bytes+=item.size
   assert.ok(item.size<25*1024*1024,key)
   assert.ok(/^(?:audio\/(?:electric|rosewood|retrospect)\.wav|assets\/(?:links|settlements)-[\w-]+\.bin|_headers|icon-(?:180|192|512)\.png|manifest\.webmanifest|index\.html|radio\.svg|places\.json|assets\/(?:radio|predict\.worker|profile\.worker|links\.worker|index|maplibre|rolldown-runtime)-[\w-]+\.(?:js|css|wasm)|obstacles\/v1\/(?:[789]|10)\/\d+-\d+\.bin|terrain\/v1\/(?:[4-9]|1[01])\/\d+-\d+(?:\.shade)?\.(?:webp|bin)|paths\/[a-f0-9]+\/(?:[789]|10)\/\d+-\d+\.bin)$/.test(key),'Unexpected public file '+key)

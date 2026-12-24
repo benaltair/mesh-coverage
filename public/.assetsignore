@@ -1,0 +1,3 @@
+# Sync services can restore numbered copies after a local build.
+/terrain/v1/**/* [0-9]*.webp
+/terrain/v1/**/* [0-9]*.bin
