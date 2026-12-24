@@ -37,10 +37,12 @@ export class ViewField {
     }
   }
   update(sites:Site[]){
-    const byId=new Map(sites.map(s=>[s.id,s]))
+    // An ID can have several position intervals in the same viewport.
+    const key=(s:Site)=>s.id+':'+(s.from??s.first)
+    const byInterval=new Map(sites.map(s=>[key(s),s]))
     for(const cell of this.cells.values())
-      cell.sites=cell.sites.map(s=>byId.get(s.id)!)
-    for(const layer of this.spec.layers)layer.site=byId.get(layer.site.id)!
+      cell.sites=cell.sites.map(s=>byInterval.get(key(s))!)
+    for(const layer of this.spec.layers)layer.site=byInterval.get(key(layer.site))!
   }
   required(force=false){
     const missing:Array<[number,Site]>=[]

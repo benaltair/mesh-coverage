@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MapPin,RadioTower,FileUp,ChevronRight,ArrowUpRight,Trash2,ChevronLeft,Search as Lens,Check } from 'lucide-react'
 import { dayOf, distance, inRegion, outputDate, present, type LL, type Site, type Snapshot } from '../model/geo'
 import type {HistorySound} from '../live/effects'
+import {GroundReach,SiteReach} from './Reach'
 import {TerrainProfile} from './TerrainProfile'
 import {AntennaRow,Editor,type Editing} from './HeightEditor'
 import './antenna.css'
@@ -79,12 +80,13 @@ function Row({label,children}:{label:string;children:ReactNode}){
   return <div className="row"><span>{label}</span><strong>{children}</strong></div>
 }
 
-export function PointPanel({pick,sample,actions,source,live}:{actions:Editing;pick:Pick;source?:Site;live:boolean;sample:Sample|null}){
+export function PointPanel({pick,sample,actions,source,live,current,threshold}:{current:Site[];threshold:number;actions:Editing;pick:Pick;source?:Site;live:boolean;sample:Sample|null}){
   const {only,toggle,plans}=actions
   const s=pick.site,p=sample&&sample.point[0]===pick.point[0]&&sample.point[1]===pick.point[1]?sample:null
   const path=live?undefined:source??(!s?p?.winner:undefined)
   const profile=path?<TerrainProfile key={path.id+pick.point.join('/')} source={path} target={s} point={pick.point}/>:null
-  if(s&&(s.local||plans.preview?.id===s.id))return <Editor key={s.id} site={s} actions={actions} sample={sample}/>
+  const links=s?<SiteReach key={'peers-'+s.id} site={s} current={current} threshold={threshold}/>:null
+  if(s&&(s.local||plans.preview?.id===s.id))return <Editor key={s.id} site={s} actions={actions} sample={sample} links={links}/>
   const dist=p?.winner?distance(pick.point,[p.winner.lon,p.winner.lat])/1000:null
   return <>
     <p className="coords">{s?s.reported?'Community reported · ':'Approx. ':pick.surface?pick.surface+' · ':''}{asLatLon(pick.point)}</p>
@@ -92,15 +94,18 @@ export function PointPanel({pick,sample,actions,source,live}:{actions:Editing;pi
         <Row label="First seen">{date(s.first)}</Row>
         {s.from&&<Row label="Here since">{date(s.from)}</Row>}
         <Row label="Last seen">{date(s.last)}</Row>
-        <Row label="Ground">{p?number(p.elevation)+' m':'…'}</Row>
+        <Row label="Ground elevation">{p?number(p.elevation)+' m above sea level':'…'}</Row>
         <AntennaRow key={s.id} site={s} actions={actions}/>
+        {links}
         {profile}
         <button className="primary" onClick={()=>toggle(only===s.id?null:s.id)}><RadioTower size={17}/>{only===s.id?'Show all repeaters':'Show only this repeater'}</button>
       </div>:p?<div className="details">
         <Row label={p.influence>.01?'Adjusted signal':'Predicted signal'}>{description(p.score)}</Row>
         <Row label="Model estimate">{p.power===null?'Below range':p.power>=-50?'≥ −50 dBm':'≈ '+Math.round(p.power).toString().replace('-','−')+' dBm'}</Row>
-        <Row label={pick.surface==='Water'?'Water elevation':'Ground'}>{number(p.elevation)} m</Row>
+        <Row label={pick.surface==='Water'?'Water elevation':'Ground elevation'}>{number(p.elevation)} m above sea level</Row>
         {p.winner&&<Row label="Strongest site">{p.winner.name}{dist!==null&&<small>{dist.toFixed(1)} km away</small>}</Row>}
+        {p.paths.length>1&&<GroundReach key={pick.point.join('/')} point={pick.point}
+          rows={p.paths.filter(path=>path.site.id!==p.winner?.id)} threshold={threshold}/>}
         {p.nearby>0&&<Row label="Within 450 m">{number(p.nearby)} samples{p.snr!==null&&<small>Mean SNR {p.snr.toFixed(1)} dB</small>}</Row>}
         <p className="note">Approx. {Math.round(p.metres)} m model grid. {p.influence>.01?'The colour includes local observations. The dBm estimate is prediction only.':'Reception can vary with buildings, trees and antenna position.'}</p>
         {profile}

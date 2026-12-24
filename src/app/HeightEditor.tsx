@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {Pencil,Minus,Eye,EyeOff,Plus,Trash2,ChevronRight,RadioTower,Locate,MapPin,ArrowUp} from 'lucide-react'
 import {differs,LOWER_HEIGHT,MAX_SHIFT,UPPER_HEIGHT,adjustmentValid,values,samePin,stories,reported,shift,hour,type Published} from '../model/antenna'
 import {TX,distance,type LL,type Site} from '../model/geo'
@@ -83,10 +83,9 @@ export function AntennaRow({site,actions}:{site:Site;actions:Editing}){
   const {canEdit,begin}=actions
   return <>
     <div className="row antenna-row">
-      <span>Antenna</span>
+      <span>Antenna height</span>
       <strong>{site.height??TX} m above ground<small>{site.height?'Community reported':'Assumed'}</small></strong>
     </div>
-    {site.reported&&<p className="note">Community reported location · {Math.round(distance(site.reported,[site.lon,site.lat]))} m from Ridgeline</p>}
     {canEdit&&<button className="edit-location" onClick={()=>begin(site)}><Pencil size={15}/>Refine height &amp; location <ChevronRight size={16}/></button>}
   </>
 }
@@ -110,7 +109,7 @@ function MyLastEdit({site,actions}:{site:Site;actions:Editing}){
 }
 
 const directions=[['west',-2,0],['north',0,2],['south',0,-2],['east',2,0]] as const
-export function Editor({site,actions,sample}:{site:Site;actions:Editing;sample:Sample|null}){
+export function Editor({site,actions,sample,links}:{site:Site;actions:Editing;sample:Sample|null;links:ReactNode}){
   const {plans,editKey,apply,focus,only,toggle,end}=actions
   const {draft}=plans
   const [confirmed,check]=useState(false)
@@ -124,7 +123,8 @@ export function Editor({site,actions,sample}:{site:Site;actions:Editing;sample:S
     <div className="preview-state"><i/>Preview · {plans.temporary?'this tab only':'only on this device'}</div>
     <button className="pin-address" onClick={()=>focus(site)}><Locate size={15}/>{coordinates(p)}</button>
     <HeightField value={h} onInvalid={setInvalid} onChange={metres=>plans.modify(site.id,{metres})}/>
-    <p className="note">Drag the yellow pin to move it. {ground!==null?'Ground elevation is '+ground+' m. ':''}This pin stays private.</p>
+    <p className="note">Drag the yellow pin to move it. {ground!==null?'Ground is '+ground+' m above sea level. ':''}This pin stays private.</p>
+    {links}
     <button className="secondary editor-only" onClick={()=>toggle(only===site.id?null:site.id)}><RadioTower size={15}/>{only===site.id?'Show all repeaters':'Show only this repeater'}</button>
     <div className="height-actions">
       <button className="secondary trash" aria-label={remove?'Confirm removal':'Remove preview'} onClick={()=>{
@@ -145,18 +145,19 @@ export function Editor({site,actions,sample}:{site:Site;actions:Editing;sample:S
   if(review)return <div className="editor">
     <h3>Publish to the regional map?</h3>
     <p>Everyone will see the change and its effect on coverage. Corrections are labelled “Community reported”.</p>
-    {heightChange&&<div className="row review-row"><span>Antenna</span><strong>{before.metres??TX} m → {h} m{edit.metres===null?' (assumed)':''}</strong></div>}
+    {heightChange&&<div className="row review-row"><span>Antenna height</span><strong>{before.metres??TX} m → {h} m{edit.metres===null?' (assumed)':''}</strong></div>}
     {locationChange&&<>
       <div className="row review-row"><span>Public pin</span><strong>{coordinates(p)}{!edit.pin&&<small>Ridgeline position</small>}</strong></div>
       <label className="approval"><input type="checkbox" checked={confirmed} onChange={e=>check(e.target.checked)}/>I have permission to make this location public.</label>
     </>}
+    {links}
     <p className="note">Five edits per connection per hour. Reopen Refine to undo within an hour if yours is still the latest edit.</p>
     <VerifiedAction site={original} editKey={editKey} edit={edit} disabled={locationChange&&!confirmed} confirmed={confirmed} done={apply}
       label={locationChange?(heightChange?'Publish height & location':'Publish location'):'Publish antenna height'}/>
     <button className="back-edit" onClick={()=>{check(false);plans.review(false)}}>Back to preview</button>
   </div>
   return <div className="editor">
-    <div className="preview-state"><i/>Preview<span>{ground!==null?ground+' m ground':''}</span></div>
+    <div className="preview-state"><i/>Preview<span>{ground!==null?'Ground '+ground+' m above sea level':''}</span></div>
     <HeightField value={h} onInvalid={setInvalid} onChange={changeHeight}/>
     <p className="note pin-hint">Drag the pin or tap inside the circle.
       {locationChange&&<span>{Math.round(offset)} / {MAX_SHIFT} m</span>}

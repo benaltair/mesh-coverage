@@ -61,7 +61,9 @@ export class Effects {
     const electrical=name==='electric'
     const duration=durationAt(name,index)
     const rate=electrical?1+(this.draw()-.5)*.082:1
-    this.next=ms+(electrical?duration*1000/rate+25:name==='retrospect'?32:47)
+    // One sound per distinct onset. Electric closes the previous contact
+    // early during bursts instead of suppressing the next one.
+    this.next=ms+(name==='rosewood'?47:32)
     // A group of new sites swells modestly. Live maintains its existing
     // gain control. History has two extra slots for the longer bursts.
     this.busy=this.busy.filter(at=>ms-at<310)

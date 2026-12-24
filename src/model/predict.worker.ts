@@ -100,7 +100,7 @@ function renderSoon(){
   void pause().then(()=>{if(renderPending)render()})
 }
 function sameLocations(next:Site[]){
-  return stations.length===next.length&&stations.every((s,i)=>s.id===next[i].id&&s.lon===next[i].lon&&s.lat===next[i].lat&&s.height===next[i].height)
+  return stations.length===next.length&&stations.every((s,i)=>s.id===next[i].id&&s.from===next[i].from&&s.first===next[i].first&&s.lon===next[i].lon&&s.lat===next[i].lat&&s.height===next[i].height)
 }
 function covers(f:ViewField,view:View){
   const {r}=f.spec

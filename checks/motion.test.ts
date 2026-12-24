@@ -67,29 +67,29 @@ test('new sites build together on each step with bounded gain at every playback 
   assert.ok(playback.hit('arrival',185/speed,0))
  }
 })
-test('electric varies the length of each quiet contact without overlaps, repetition or long runs',()=>{
+test('electric admits bursts into one slot and varies contact length without repetition or long runs',()=>{
  let x=90
  const p=new Effects(()=>((x=x*48271%2147483647)/2147483647))
  p.history='electric'
  const heard:number[]=[]
  const pools=[[] as number[],[] as number[]]
- let end=0,last=-1,run=0
+ let end=-32,last=-1,run=0
  for(let ms=0;ms<12000;ms++){
    const h=p.hit('arrival',ms,0)
    if(!h)continue
    assert.equal(h.name,'electric')
    assert.notEqual(h.offset,heard.at(-1))
-   assert.ok(ms>=end&&h.gain<=.115&&h.slot===0)
+   assert.ok(ms>=end+32&&h.gain<=.115&&h.slot===0)
    assert.ok(h.duration>=.08&&h.duration<.3)
    const family=Number(h.duration>=.16)
    run=family===last?run+1:1
    last=family
    assert.ok(run<=(family?2:4))
-   end=ms+h.duration/h.rate*1000+25
+   end=ms
    heard.push(h.offset)
    pools[family].push(h.offset)
  }
- assert.ok(heard.length>50&&heard.length<100)
+ assert.equal(heard.length,375)
  for(const [i,bag] of pools.entries()){
    const count=i?4:8
    for(let j=0;j+count<=bag.length;j+=count)assert.equal(new Set(bag.slice(j,j+count)).size,count)

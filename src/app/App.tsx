@@ -337,7 +337,7 @@ export function App(){
       {panel==='about'&&<About resolution={status.resolution} back={()=>open('layers')}/>}
       {panel==='search'&&<SearchPanel sites={current} center={atlas.current?.getCenter()??FOCUS}
         onPick={p=>{select(p);atlas.current?.go(p.point,p.site?13:12)}}/>}
-      {panel==='point'&&picked&&<PointPanel source={station} live={live} actions={actions}
+      {panel==='point'&&picked&&<PointPanel current={current} threshold={range.low} source={station} live={live} actions={actions}
         pick={{...picked,surface:picked.surface??(!picked.site?atlas.current?.surface(picked.point):undefined)}} sample={sample}/>}
     </Shell>}
   </main>

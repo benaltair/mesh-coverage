@@ -44,7 +44,7 @@ test('a reused slot fades to silence before stopping and a cancelled pending hit
   const record=(...v:number[])=>calls.push(v)
   const voice={level:.25,start:1,gain:{gain:{setValueAtTime:record,linearRampToValueAtTime:record}},source:{stop:record}} as unknown as Voice
   fade(voice,1.2)
-  assert.deepEqual(calls,[[.25,1.2],[0,1.2+.045],[1.2+.055]])
+  assert.deepEqual(calls,[[.25,1.2],[0,1.2+.045],[1.2+.045+.002]])
   calls.length=0
   fade(voice,.99)
   assert.deepEqual(calls,[[.99]])

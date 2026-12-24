@@ -29,7 +29,8 @@ for(const key of readdirSync(output,{recursive:true})){
   if(!item.isFile())continue
   files++;bytes+=item.size
   assert.ok(item.size<25*1024*1024,key)
-  assert.ok(/^(?:audio\/(?:electric|rosewood|retrospect)\.wav|_headers|icon-(?:180|192|512)\.png|manifest\.webmanifest|index\.html|radio\.svg|places\.json|assets\/(?:radio|predict\.worker|profile\.worker|index|maplibre|rolldown-runtime)-[\w-]+\.(?:js|css|wasm)|obstacles\/v1\/(?:[789]|10)\/\d+-\d+\.bin|terrain\/v1\/(?:[4-9]|1[01])\/\d+-\d+(?:\.shade)?\.(?:webp|bin)|paths\/[a-f0-9]+\/(?:[789]|10)\/\d+-\d+\.bin)$/.test(key),'Unexpected public file '+key)
+  assert.ok(/^(?:audio\/(?:electric|rosewood|retrospect)\.wav|assets\/links-[\w-]+\.bin|_headers|icon-(?:180|192|512)\.png|manifest\.webmanifest|index\.html|radio\.svg|places\.json|assets\/(?:radio|predict\.worker|profile\.worker|links\.worker|index|maplibre|rolldown-runtime)-[\w-]+\.(?:js|css|wasm)|obstacles\/v1\/(?:[789]|10)\/\d+-\d+\.bin|terrain\/v1\/(?:[4-9]|1[01])\/\d+-\d+(?:\.shade)?\.(?:webp|bin)|paths\/[a-f0-9]+\/(?:[789]|10)\/\d+-\d+\.bin)$/.test(key),'Unexpected public file '+key)
+  if(key.startsWith('assets/links-')&&key.endsWith('.bin'))assert.ok(read(output+key).equals(read('src/model/links.bin')))
   if(key.endsWith('.wasm'))assert.ok(read(output+key).equals(read('src/model/radio.wasm')))
   if(key.startsWith('paths/'))assert.ok(key.startsWith('paths/'+catalog.id+'/'))
   if(/\.(?:html|js|json|css)$/.test(key)){
@@ -60,5 +61,6 @@ for(const name of ['radio.svg','manifest.webmanifest','icon-180.png']){
 }
 assert.ok(!home.includes('/coverage/coverage/'))
 assert.ok(assets.has('_headers'))
+assert.ok([...assets].some(key=>/^assets\/links-[\w-]+\.bin$/.test(key)))
 for(const voice of ['rosewood','electric','retrospect'])assert.ok(assets.has('audio/'+voice+'.wav'))
 console.log('Verified coverage-only build, private import excluded.',{files,bytes})

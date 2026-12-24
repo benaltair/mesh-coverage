@@ -12,6 +12,14 @@ These choices are estimates. They omit individual walls and roof edges, detailed
 
 Precomputed pages hold non-empty runs of signal strength tagged with an origin cell. A browser worker merges the strongest paths for the selected date. It computes a new patch in WebAssembly for new locations and non-standard heights and reuses that patch within the viewport. Colour range and opacity do not alter path calculations. If a path pack fails to load, the worker can recalculate the paths on the device at a coarser resolution.
 
+## Ground points and potential neighbors
+
+A tap reads the signal from every active path already loaded for that pixel. It sorts the handheld estimates by power, displays the strongest site, and lists any other sites at or above the low endpoint. A local measurement can change the colour but cannot identify a transmitter.
+
+A repeater uses a separate two-ended calculation. It follows the same great-circle terrain trace as the profile and uses both antenna heights, 22 dBm EIRP and a 2 dB fixed-receiver allowance. The model compares the dominant diffraction edge with a roof-level path including terminal loss, and measures canopy penetration along the diffracted ray. Distances below 55 m are too short to resolve as separate sites. The upper limit is 120 km.
+
+The compressed triangular table in `src/model/links.bin` holds one byte per pair of public endpoints. Position or height changes miss that cache. A browser worker checks those paths only when the list opens. It uses the 50 m grid for individual additions and a roughly 100 m grid for more than 12 uncached paths at once. The on-demand profile keeps the finer grid. The list is a prediction and does not use observer packets.
+
 ## Directory and storage
 
 The scheduled Worker asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for the directory every 15 minutes. It accepts repeater records with plausible coordinates and times and excludes car-marked sites from the estimate. A failed or suspiciously incomplete poll leaves the last usable history in place.
@@ -66,6 +74,8 @@ python scripts/places.py
 npm run model
 curl --fail --output .work/nodes.json https://ridgeline.meshbc.ca/api/nodes
 node --experimental-strip-types scripts/build-paths.mjs .work/nodes.json
+curl --fail --output .work/directory.json https://mesh.cowichan.org/coverage/api/repeaters
+node --experimental-strip-types scripts/build-links.mjs .work/directory.json
 python scripts/prepare_effects.py
 ```
 

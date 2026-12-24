@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ChevronRight,Mountain} from 'lucide-react'
 import {RX,TX,RANGE,inRegion,distance,type LL,type Site} from '../model/geo'
 import type {Profile,ProfileRequest} from '../model/profile'
@@ -40,7 +40,7 @@ function Chart({data,source,tx,rx,fixed}:{data:Profile;source:string;tx:number;r
   </div>
 }
 
-export function TerrainProfile({source,point,target}:{source:Site;point:LL;target?:Site}){
+export function TerrainProfile({source,point,target,children}:{source:Site;point:LL;target?:Site;children?:ReactNode}){
   const [open,setOpen]=useState(false)
   const [result,setResult]=useState<Profile|null>()
   const element=useRef<HTMLDivElement>(null)
@@ -60,10 +60,10 @@ export function TerrainProfile({source,point,target}:{source:Site;point:LL;targe
   useEffect(()=>{
     if(open&&result)element.current?.scrollIntoView({block:'nearest'})
   },[open,result])
-  if(!valid)return null
+  if(!valid)return children?<div className="profile"><div className="profile-link">{children}</div></div>:null
   return <div ref={element} className="profile">
     <button className="profile-link" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
-      <Mountain size={16}/>Terrain profile <ChevronRight size={15}/>
+      {children??<><Mountain size={16}/>Terrain profile</>} <ChevronRight size={15}/>
     </button>
     {open&&(result?<Chart data={result} tx={tx} rx={rx} source={source.name} fixed={!!target}/>:
       <p className="note" role="status">{result===null?'Profile unavailable. Reopen to retry.':'Reading terrain along the path…'}</p>)}

@@ -1,0 +1,16 @@
+.reach{border-top:var(--divider);margin-top:5px}
+.reach-toggle,.all-paths{width:100%;min-height:44px;font-size:14px;font-weight:540;gap:7px}
+.reach-toggle{justify-content:flex-start}
+.reach-toggle span{margin-left:auto;color:#bbceda;font-weight:480;font-variant-numeric:tabular-nums}
+.reach-toggle[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
+.panel .reach>.note{margin:0 0 9px}
+.reach .profile{margin:0;padding:0}
+.reach .profile-link{min-height:52px;height:auto;justify-content:flex-start;gap:7px;padding:6px 0}
+.reach .peer-name{min-width:0;overflow-wrap:anywhere;font-weight:510}
+.peer-name.local{color:var(--saffron)}
+.reach .peer-name small{display:block;margin-top:3px;color:var(--muted);font-size:12px;font-weight:410;font-variant-numeric:tabular-nums}
+.reach .profile-link b{font-size:13px;font-weight:530;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:auto;color:#e2ebf0}
+.reach .profile-link svg:last-child{margin:0;color:#abbcc8}
+.all-paths{color:#ffe69a;font-size:13px}
+.reach+.profile{margin-top:0}
+@media(max-width:350px){.reach-toggle{font-size:13px;gap:5px}}

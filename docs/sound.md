@@ -15,7 +15,7 @@ Each performance keeps its pitch, sequence and independent playhead. Events set 
 
 A low ballast hum comes from [samwd · 457438](https://freesound.org/people/samwd/sounds/457438/), shared on Freesound under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The source copy is `sam.wav`. Only the part after the switch is used. There is no click layer.
 
-Eight short pulses and four longer ones are cut from that recording. One to four short pulses alternate with one or two longer ones. Each family shuffles independently. Pulses last 80–284 ms before small playback-rate variations. A 25 ms gap follows the end of each pulse. Dense arrivals skip sounds instead of queuing them. No audio from the reference video is included.
+Eight short pulses and four longer ones are cut from that recording. One to four short pulses alternate with one or two longer ones. Each family shuffles independently. Pulses last 80–284 ms before small playback-rate variations. If another repeater appears during a pulse, the current buzz fades out over 9 ms before the next begins. A single voice handles arrivals 32 ms apart or more. Coincident arrivals share one pulse. No audio from the reference video is included.
 
 ## Rebuild
 
