@@ -93,6 +93,45 @@ test('scheduled collection records new repeaters without any visitor and updates
  assert.equal(fallback?.collectedAt,later.time)
 })
 
+test('new sightings keep a near-expiry repeater visible before the next hourly save',async()=>{
+ const {store}=mock()
+ const nodes=Array.from({length:15},(_,i)=>source(i+16,t-1000))
+ nodes[0]={...nodes[0],firstSeen:new Date(t-9*DAY).toISOString(),lastSeen:new Date(t-7*DAY+1000).toISOString()}
+ const get: Get=async()=>Response.json(nodes)
+ const initial=await collect(store,t,get)
+ assert.equal(here(initial,t).length,15)
+ assert.equal(here(initial,t+TTL).length,14)
+ nodes[0].lastSeen=new Date(t+TTL-500).toISOString()
+ const next=await collect(store,t+TTL,get)
+ assert.equal(here(next,t+TTL).length,15)
+ assert.equal(next.time,t+TTL)
+})
+
+test('each visible change bypasses coalescing even with the same directory size',async()=>{
+ for(const change of ['name','position','suffix','replacement','earlier','expiry'] as const){
+  const {store}=mock()
+  const nodes=Array.from({length:15},(_,i)=>source(i+16,t-5000))
+  const row=nodes[1]
+  if(change==='expiry'){
+    row.firstSeen=new Date(t-9*DAY).toISOString()
+    row.lastSeen=new Date(t-7*DAY+500).toISOString()
+  }
+  const get:Get=async()=>Response.json(nodes)
+  await collect(store,t,get)
+  nodes.reverse()
+  if(change==='name')row.name+=' CarPeater'
+  if(change==='position')row.latitude+=.025
+  if(change==='suffix')row.publicKey=row.publicKey.slice(0,16)+'C'.repeat(48)
+  if(change==='replacement')row.publicKey='F'.repeat(64)
+  if(change==='earlier')row.firstSeen=new Date(t-5*DAY).toISOString()
+  const updated=await collect(store,t+TTL,get)
+  assert.equal(updated.time,t+TTL,change)
+  assert.equal(here(updated,t+TTL).length,change==='expiry'||change==='name'?14:15,change)
+  const stable=await collect(store,t+2*TTL,get)
+  assert.equal(stable.time,updated.time,change)
+ }
+})
+
 test('unchanged network uses an hourly checkpoint plus a daily backup',async()=>{
  const {store,reply,calls}=mock()
  const writes:string[]=[]

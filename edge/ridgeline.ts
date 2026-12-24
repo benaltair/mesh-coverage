@@ -1,6 +1,6 @@
 import { DAY, inRegion, type Site, type Snapshot } from '../src/model/geo.ts'
 
-export function normalize(data: unknown, now: number): Snapshot {
+function indexSites(data:unknown,now:number) {
   if (!Array.isArray(data)) throw new Error('Unexpected directory format')
   const indexed = new Map<string,Site>()
   for (const row of data) {
@@ -11,23 +11,54 @@ export function normalize(data: unknown, now: number): Snapshot {
     const first = Date.parse(row.firstSeen), last = Date.parse(row.lastSeen)
     if (!(first > 0 && first <= last && last <= now + DAY)) continue
     // No companion nodes, private traffic, user accounts or observer logs.
-    const id = publicKey.slice(0,16).toUpperCase()
+    const key=publicKey.toUpperCase(),id=key.slice(0,16)
     const name = String(row.name || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,72) || 'Repeater ' + id.slice(0,6)
     if ((indexed.get(id)?.last ?? 0) < last)
-      indexed.set(id, {id, name, lon, lat, first, last, keySuffix:publicKey.slice(16).toUpperCase()})
+      indexed.set(id, {id, name, lon, lat, first, last, keySuffix:key.slice(16)})
   }
-  const sites = [...indexed.values()].sort((a,b)=>a.first-b.first || a.id.localeCompare(b.id))
-  if (!sites.length) throw new Error('Empty directory')
-  return { time: now, sites }
+  if (!indexed.size) throw new Error('Empty directory')
+  return indexed
+}
+
+function ordered(index:Map<string,Site>, time:number):Snapshot{
+  const sites=[...index.values()].sort((a,b)=>a.first-b.first || a.id.localeCompare(b.id))
+  return {time,sites}
+}
+export function normalize(data:unknown,now:number):Snapshot{
+  return ordered(indexSites(data,now),now)
 }
 
 export const TTL = 15*60_000
 export async function boundedJSON(response: Response, limit: number) {
   if (!response.ok || !response.body) throw Error('Upstream HTTP ' + response.status)
   if (Number(response.headers.get('content-length')) > limit) throw Error('Large upstream response')
-  const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let s = '', n = 0
+  // The public directory arrives in many small network chunks. Workers
+  // can gather them in native code. Keep a hard bound even without a
+  // Content-Length or with a compressed response. Non-byte bodies and
+  // standard streams still use the portable reader below.
+  if(limit>=256*1024 && typeof ReadableStreamBYOBReader!=='undefined' &&
+      'readAtLeast' in ReadableStreamBYOBReader.prototype){
+    let bytes:ReadableStreamBYOBReader|undefined
+    try{bytes=response.body.getReader({mode:'byob'})}catch{ /* non-byte stream */ }
+    if(bytes && 'readAtLeast' in bytes && typeof bytes.readAtLeast==='function'){
+      const size=Math.min(limit+1,384*1024)
+      try{
+        while(true){
+          const {done,value}=await bytes.readAtLeast(size,new Uint8Array(size))
+          if(done)break
+          n+=value.byteLength
+          if(n>limit){await bytes.cancel();throw Error('Large upstream body')}
+          if(value.byteLength<size)return JSON.parse(s+decoder.decode(value)) as unknown
+          s+=decoder.decode(value,{stream:true})
+        }
+      }finally{bytes.releaseLock()}
+      return JSON.parse(s+decoder.decode()) as unknown
+    }
+    bytes?.releaseLock()
+  }
+  const reader = response.body.getReader()
   try {
     while (true) {
       const {done, value} = await reader.read()
@@ -49,10 +80,9 @@ export const RIDGE = 'https://ridgeline.meshbc.ca/api/nodes'
 export async function acquire(now:number,get:Get,previous?:Snapshot|null) {
   const res = await get(RIDGE, {redirect:'error',signal:AbortSignal.timeout(9000),
     headers:{'User-Agent':'CowichanMeshCoverage/1.0 (+https://mesh.cowichan.org/coverage)',Accept:'application/json'}})
-  const fresh = normalize(await boundedJSON(res, 4*1024*1024), now)
-  const expected=previous?.sites.filter(s=>!s.until).length??0
-  if(fresh.sites.length<10||previous&&fresh.sites.length<expected*.5&&now-previous.time<DAY)
-    throw Error('Partial directory')
+  const fresh=indexSites(await boundedJSON(res, 4*1024*1024), now)
+  if(fresh.size<10||previous&&now-previous.time<DAY&&fresh.size*2<previous.sites.length&&
+    fresh.size*2<previous.sites.filter(s=>!s.until).length)throw Error('Partial directory')
   return fresh
 }
 export async function directory(store:Store, now:number, get:Get = fetch, history?:Snapshot|null) {
@@ -68,7 +98,7 @@ export async function directory(store:Store, now:number, get:Get = fetch, histor
   if (previous && now-previous.time < TTL && previous.sites.some(s=>!!s.keySuffix)) return previous
   if (previous && await store.get('retry-after').catch(()=>null)) return {...previous, outdated:true}
   try {
-    const fresh=await acquire(now,get,previous)
+    const fresh=ordered(await acquire(now,get,previous),now)
     await store.put(key,JSON.stringify(fresh),{expirationTtl:7*86400}).catch(()=>console.warn(JSON.stringify({event:'cache_skip'})))
     return fresh
   } catch (e) {

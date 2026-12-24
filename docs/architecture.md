@@ -35,12 +35,14 @@ The scheduled Worker asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for
 | KV | Location intervals and last sightings | Changes on refresh, routine timestamps about hourly, closed intervals retained for a year |
 | KV | Daily recovery copies | 14 days |
 | D1 | Public antenna heights and refined pins | One current report per station |
-| D1 | Active public repeaters with effective heights and positions | One snapshot per Pacific day, updated by the scheduled refresh |
+| D1 | Active public repeaters with effective heights and positions | One row per Pacific day, updated for a new checkpoint, correction or expiry |
 | D1 | Salted rate-limit keys and undo proofs | Hourly window, cleared on a subsequent scheduled refresh |
 | Browser | Preferences, private previews and the last publisher’s temporary undo key | Local storage when available |
 | Browser | Imported measurement summaries | Current tab only |
 
-The daily archive is independent of the rolling display. It keeps the last successful sample for each day. It omits private trials, imported observations, access details, packet contents, observer identities and rate-limit records. The browser refreshes the directory about every five minutes while visible. Corrections from a successful submission appear immediately for the publisher.
+The daily archive keeps the most recent effective snapshot for each day, independently of the rolling display. It omits private trials, imported observations, access details, packet contents, observer identities and rate-limit records. The browser refreshes the directory about every five minutes while visible. Corrections from a successful submission appear immediately for the publisher.
+
+[Buffered reads](https://developers.cloudflare.com/workers/runtime-apis/streams/readablestreambyobreader/) reduce JavaScript calls for the directory while retaining the byte limit. The same index validates the directory and checks it against existing locations. An unchanged poll skips sorting and writing the timeline. New sightings that prevent a seven-day expiry are saved at the next poll. Cleanup, correction lookup and the last capture time share one database batch. An unchanged day record skips serialization and the upsert.
 
 ## Live
 
@@ -50,7 +52,9 @@ Ridgeline already receives and decodes radio traffic. Each visible Live view ope
 
 The browser resolves unambiguous public repeater prefixes, preserves gaps and schedules only adjacent reported flood hops. New branches can extend the same wave. Lines expire after 1.78 seconds. The canvas reprojects with the map’s render event. Sound belongs to a visible transmitting relay. Neither observers nor time-of-flight can be inferred from the animation.
 
-The schedule runs 96 times per day. Routine refreshes require at most one timeline write per scheduled run, one daily recovery copy and one daily-row upsert per run. Publication, retries, traffic, optional measurements and other Workers in the account add usage. Static assets carry most of the bytes. No always-on server or Durable Object is required. Check current [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [KV](https://developers.cloudflare.com/kv/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) quotas before expanding. For a large simultaneous audience, consider sharing the upstream subscription across viewers.
+## Resource use
+
+The schedule runs 96 times per day. On a stable network, expect roughly 24 timeline writes and one recovery copy per day. A change on every poll would require 96 timeline writes, one recovery copy and up to 96 daily-row upserts. Monitor scheduled CPU time separately against the [Workers Free limit](https://developers.cloudflare.com/workers/platform/limits/#cpu-time), especially as the directory grows. Publication, retries, traffic, optional measurements and other Workers in the account add usage. Static assets carry most of the bytes. No always-on server or Durable Object is required. Check current [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [KV](https://developers.cloudflare.com/kv/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) quotas before expanding. For a large simultaneous audience, consider sharing the upstream subscription across viewers.
 
 ## Deployment
 
@@ -59,7 +63,7 @@ The checked-in configuration describes the public URL and local development defa
 1. Set up a KV namespace, a D1 database and a Turnstile widget restricted to the production hostname. The map uses `mesh.cowichan.org`. For a fork, update the Cloudflare route, allowed origins, widget hostname, site verification, WebSocket policy and release assertions together.
 2. Apply the SQL files in `migrations/` once in numerical order. The third adds a 100 m column while retaining pre-existing reports and undo proofs. Apply schema changes before publishing a Worker that reads them.
 3. Create an untracked `private/cloudflare.json` with string properties `accountId`, `kvId`, `heightDb` and `sitekey`. Keep the Turnstile secret in the Worker secret binding `TURNSTILE_SECRET`. The development widget only accepts local test keys. Production verifies hostname, action and the intended change at the server.
-4. Run `npm run build`, `npm test` and `node scripts/check-release.mjs`. The last check validates the intended route, trigger, bindings, CSP-related paths, pack manifest, public file list and per-asset size. Run `npm run deploy` with a Cloudflare CLI session authorized for that Worker. Verify the public page and the next scheduled snapshot.
+4. Run `npm run build`, `npm test`, `npm run test:worker` and `node scripts/check-release.mjs`. The last check validates the intended route, trigger, bindings, CSP-related paths, pack manifest, public file list and per-asset size. Run `npm run deploy` with a Cloudflare CLI session authorized for that Worker. Verify the public page and the next scheduled snapshot.
 
 The regional measurements adapter is disabled in the standard release. With permission to share a regional feed, configure a Worker secret named `MESHMAPPER_KEY`, set `ENABLE_MESHMAPPER=1` for the build and review the corresponding release assertion. It caches the upstream response for six hours. Imports work independently.
 

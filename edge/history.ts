@@ -12,7 +12,7 @@ const order=(a:Site,b:Site)=>(a.from??a.first)-(b.from??b.first)||a.id.localeCom
 // of every poll. The calendar uses the last reported location on each day.
 export function extend(prev:Snapshot|null, fresh:Snapshot):Snapshot {
   if(prev && fresh.time<=prev.time)return prev
-  if(!prev)return {...fresh,trackingSince:fresh.time}
+  if(!prev)return {...fresh,sites:fresh.sites.slice().sort(order),trackingSince:fresh.time}
   const time=fresh.time,day=dayOf(time),start=endOf(day-1)+1
   const open=new Map<string,Site>(),closed:Site[]=[]
   const closedAt=new Map<string,number>()
@@ -42,14 +42,15 @@ export function extend(prev:Snapshot|null, fresh:Snapshot):Snapshot {
       continue
     }
     const first=Math.min(old.first,s.first)
-    const moved=distance([s.lon,s.lat],[old.lon,old.lat])>=LOCATION_CHANGE
+    const moved=(s.lon!==old.lon||s.lat!==old.lat)&&distance([s.lon,s.lat],[old.lon,old.lat])>=LOCATION_CHANGE
     const returned=old.last+EXPIRY<prev.time&&s.last>old.last+EXPIRY
     let from=old.from
     if((moved||returned)&&(old.from??first)<start){
       finish(old)
       from=returned?Math.max(start,Math.min(s.last,time)):time
     }
-    latest.push({...s,first,last:Math.max(old.last,s.last),...(from?{from}:{})})
+    if(!from&&first===s.first&&old.last<=s.last)latest.push(s)
+    else latest.push({...s,first,last:Math.max(old.last,s.last),...(from?{from}:{})})
   }
   for(const s of open.values())finish(s)
   return {
@@ -66,26 +67,33 @@ async function previous(store:Store):Promise<Snapshot|null>{
   return data
 }
 
+function unchanged(old:Snapshot,fresh:Map<string,Site>,now:number){
+  let count=0
+  for(const p of old.sites){
+    if(p.until!=null)continue
+    const s=fresh.get(p.id)
+    if(!s||p.keySuffix!==s.keySuffix||p.name!==s.name||p.first>s.first||
+      (s.lon!==p.lon||s.lat!==p.lat)&&distance([s.lon,s.lat],[p.lon,p.lat])>=LOCATION_CHANGE)return false
+    // A newer sighting must be saved before the stored one causes a
+    // still-active repeater to disappear between hourly checkpoints.
+    const expires=p.last+EXPIRY
+    if(expires<now&&(expires>=old.time||s.last+EXPIRY>=now))return false
+    count++
+  }
+  return count===fresh.size
+}
+
 // Scheduled handler is the only writer. A failed or partial upstream
 // response leaves the last good history intact. One recovery copy per day.
 export async function collect(store:Store,now:number,get:Get=fetch){
   const old=await previous(store)
   if(old&&old.time>=now)return old
-  const next=await acquire(now,get,old)
-  // Changes to the displayed map go straight into the timeline. Coalesce
-  // routine lastSeen changes to one checkpoint per hour.
-  if(old&&dayOf(old.time)===dayOf(now)&&now-old.time<CHECKPOINT-30_000){
-    const active=old.sites.filter(s=>s.until==null)
-    const previousById=new Map(active.map(s=>[s.id,s]))
-    const changed=active.length!==next.sites.length||next.sites.some(s=>{
-      const p=previousById.get(s.id)
-      return !p||p.keySuffix!==s.keySuffix||p.name!==s.name||p.first>s.first||
-        distance([s.lon,s.lat],[p.lon,p.lat])>=LOCATION_CHANGE||
-        (p.last+EXPIRY>=old.time)!==(s.last+EXPIRY>=now)
-    })
-    if(!changed)return old
-  }
-  if(old&&dayOf(old.time)!==dayOf(next.time))
+  const fresh=await acquire(now,get,old)
+  // Reuse the validated directory index. An unchanged poll needs neither
+  // a second index nor a sort. Checkpoint routine sightings once per hour.
+  if(old&&dayOf(old.time)===dayOf(now)&&now-old.time<CHECKPOINT-30_000&&unchanged(old,fresh,now))return old
+  const next={time:now,sites:[...fresh.values()]}
+  if(old&&dayOf(old.time)!==dayOf(now))
     await store.put('history-backup:'+dayOf(old.time),JSON.stringify(old),{expirationTtl:14*86400})
   const result={...extend(old,next),collectedAt:now}
   await store.put(ARCHIVE,JSON.stringify(result))

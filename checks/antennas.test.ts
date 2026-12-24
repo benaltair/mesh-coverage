@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {publicFields,saveHeight,mergeCorrections,logPublication,saveParams,publicRow,undoChange} from '../edge/antenna-store.ts'
-import {writeDay,dailySites} from '../edge/days.ts'
+import {writeDay,dailySites,needsSnapshot} from '../edge/days.ts'
 import {makeTrial,toSite,readPlans} from '../src/model/planning.ts'
 import {accepts} from '../edge/siteverify.ts'
 import {adjustmentValid,annotate,contextOf,hour,hourLimit,maxUpdates,pinValid,limitMove,reported,values,stories} from '../src/model/antenna.ts'
@@ -192,4 +192,20 @@ test('local preview reload keeps tall private placements, rejects duplicate or i
  for(const mock of [()=>'{',()=>{throw Error('unavailable')}]){
    assert.deepEqual(readPlans({getItem:mock}),{items:[],enabled:true,next:1})
  }
+})
+
+test('daily archive skips duplicate writes but retains updates, undo and same-day expiry',()=>{
+ const now=Date.UTC(2026,11,24,12)
+ const row={...c,changed:now-4000,pin:null}
+ const snapshot={time:now-3000,sites:[{...site,last:now-9000}]}
+ assert.equal(needsSnapshot(snapshot,now,[row],0),true)
+ assert.equal(needsSnapshot(snapshot,now,[row],now-2000),false)
+ assert.equal(needsSnapshot(snapshot,now,[row],now-3500),true)
+ assert.equal(needsSnapshot(snapshot,now,[{...row,changed:now-500,metres:null}],now-2000),true)
+ const expired={...snapshot,sites:[{...site,last:now-7*DAY-500}]}
+ assert.equal(needsSnapshot(expired,now,[row],now-2000),true)
+ const justStarted={...snapshot,sites:[{...site,first:now-1000,last:now}]}
+ assert.equal(needsSnapshot(justStarted,now,[row],now-2000),true)
+ assert.equal(needsSnapshot({...snapshot,outdated:true},now,[],0),false)
+ assert.equal(needsSnapshot(snapshot,now+DAY,[],0),false)
 })

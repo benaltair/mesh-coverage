@@ -1,4 +1,4 @@
-import { withHeights,submitHeight,expireEdits,archiveDay } from './antenna.ts'
+import { withHeights,submitHeight,archiveInputs,archiveDay } from './antenna.ts'
 import { live } from './live.ts'
 import { regional } from './meshmapper.ts'
 import { collect, readMap } from './history.ts'
@@ -10,9 +10,10 @@ function json(data: unknown, status=200) {
 export default {
   async scheduled(_event,env,ctx) {
     const now=Date.now()
-    ctx.waitUntil(expireEdits(env,now))
+    const inputs=archiveInputs(env,now)
+    ctx.waitUntil(inputs)
     const result=await collect(env.CACHE,now)
-    await archiveDay(env.HEIGHTS,result,now)
+    await archiveDay(env.HEIGHTS,result,now,await inputs)
     console.log(JSON.stringify({event:'directory_refresh',count:result.sites.length,time:result.time}))
   },
   async fetch(request, env, ctx) {

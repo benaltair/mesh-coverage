@@ -1,4 +1,4 @@
-import {writeDay,dailySites} from './days.ts'
+import {writeDay,dailySites,needsSnapshot} from './days.ts'
 import {accepts} from './siteverify.ts'
 import {adjustmentValid,hour,hourLimit,LOCATION_CHANGE,pinValid,samePin,values,annotate,type Correction,type Values} from '../src/model/antenna.ts'
 import {dayOf,distance,inRegion,present,type Snapshot} from '../src/model/geo.ts'
@@ -44,11 +44,16 @@ export async function withHeights(directory:Snapshot,env:Env,hostname:string):Pr
   }catch{return {...directory,heightIssue:true}}
 }
 
-export function expireEdits(env:Env,now:number){
-  return env.HEIGHTS.batch([
-    env.HEIGHTS.prepare('DELETE FROM publication WHERE published<=?').bind(now-hour),
-    env.HEIGHTS.prepare('UPDATE antennas SET prior=NULL,receipt=NULL WHERE changed<=? AND receipt IS NOT NULL').bind(now-hour)
+// Combine expiry and the two small reads in a single D1 round trip.
+export async function archiveInputs(env:Env,now:number){
+  const db=env.HEIGHTS
+  const [,,reports,previous]=await db.batch([
+    db.prepare('DELETE FROM publication WHERE published<=?').bind(now-hour),
+    db.prepare('UPDATE antennas SET prior=NULL,receipt=NULL WHERE changed<=? AND receipt IS NOT NULL').bind(now-hour),
+    db.prepare('SELECT '+publicFields+' FROM antennas'),
+    db.prepare('SELECT captured FROM coverage_days WHERE day=?').bind(dayOf(now))
   ])
+  return {rows:reports.results as Stored[],captured:Number((previous.results[0] as {captured:number}|undefined)?.captured??0)}
 }
 
 async function digest(value:string){
@@ -135,10 +140,9 @@ export async function submitHeight(request:Request,env:Env){
   }catch{return reject('Unable to save this change. Please try again.',503)}
 }
 
-export async function archiveDay(db:D1Database,directory:Snapshot,now:number){
-  if(directory.outdated||dayOf(directory.time)!==dayOf(now))return
-  const rows=await db.prepare('SELECT '+publicFields+' FROM antennas').all<Stored>()
-  const sites=dailySites(directory,now,rows.results)
+export async function archiveDay(db:D1Database,directory:Snapshot,now:number,{rows,captured}:Awaited<ReturnType<typeof archiveInputs>>){
+  if(!needsSnapshot(directory,now,rows,captured))return
+  const sites=dailySites(directory,now,rows)
   if(!sites.length)return
   await db.prepare(writeDay).bind(dayOf(now),now,JSON.stringify(sites)).run()
 }

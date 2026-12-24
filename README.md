@@ -52,10 +52,11 @@ The repository includes the compiled radio model and map tiles. A normal checkou
 npm ci
 npm run build
 npm test
+npm run test:worker
 npm run dev
 ```
 
-Open the printed local URL with `/coverage/` appended. Development uses local KV and D1 state and Cloudflare’s test widget on localhost. An internet connection supplies Ridgeline and basemap data. `npm run build` generates the Worker types, checks both TypeScript projects and builds the Worker and static assets. Use `npm run check` for subsequent type checks.
+Open the printed local URL with `/coverage/` appended. Development uses local KV and D1 state and Cloudflare’s test widget on localhost. An internet connection supplies Ridgeline and basemap data. `npm run build` generates the Worker types, checks both TypeScript projects and builds the Worker and static assets. Use `npm run check` for subsequent type checks. `npm run test:worker` runs six refreshes of the built Worker using temporary bindings and a synthetic directory. It never calls Ridgeline or publishes an edit.
 
 See the [implementation and deployment guide](docs/architecture.md), [design notes](docs/design.md), and [verification notes](docs/verification.md).
 
