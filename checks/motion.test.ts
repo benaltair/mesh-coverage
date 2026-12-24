@@ -20,9 +20,10 @@ test('all recorded attacks fit their file, start and end silently, and leave hea
      assert.equal(frame[0],0)
      assert.equal(frame.at(-1),0)
      assert.ok(frame.some(s=>Math.abs(s)>.05*32768))
-     // At 32 ms minimum spacing, up to two 45 ms releases can overlap.
-     const worst=name==='retrospect'?.255*8:.305*5
-     assert.ok(frame.every(s=>Math.abs(s)*worst<.6*32768))
+     // Even all 16 channels at the largest Music gain are below -12 dBFS
+     // if the largest samples line up in perfect phase. Electric alternates.
+     const worst=name==='electric'?.115:.053*16
+     assert.ok(frame.every(s=>Math.abs(s)*worst<.25*32768))
    }
  }
 })
@@ -35,9 +36,9 @@ test('bursts advance the performance in order, duck overlapping tails, and never
    if(!h)continue
    assert.equal(h.name,'rosewood')
    assert.equal(h.rate,1)
-   assert.equal(h.offset,(hits.length%samples.rosewood.count)*h.duration)
+   assert.equal(h.offset,(hits.length%samples.rosewood.count)*samples.rosewood.length)
    assert.equal(h.pan,-.44)
-   assert.equal(h.slot,hits.length%4)
+   assert.equal(h.duration,.448)
    if(hits.length)assert.ok(ms-hits.at(-1)!.ms>=47)
    hits.push({...h,ms})
  }
@@ -69,7 +70,7 @@ test('new sites build together on each step with bounded gain at every playback 
   assert.ok(playback.hit('arrival',185/speed,0))
  }
 })
-test('electric admits bursts into one slot and varies contact length without repetition or long runs',()=>{
+test('electric admits bursts and varies contact length without repetition or long runs',()=>{
  let x=90
  const p=new Effects(()=>((x=x*48271%2147483647)/2147483647))
  p.history='electric'
@@ -81,7 +82,7 @@ test('electric admits bursts into one slot and varies contact length without rep
    if(!h)continue
    assert.equal(h.name,'electric')
    assert.notEqual(h.offset,heard.at(-1))
-   assert.ok(ms>=end+32&&h.gain<=.115&&h.slot===0)
+   assert.ok(ms>=end+32&&h.gain<=.115)
    assert.ok(h.duration>=.08&&h.duration<.3)
    const family=Number(h.duration>=.16)
    run=family===last?run+1:1

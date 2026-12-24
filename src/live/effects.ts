@@ -8,7 +8,7 @@ export const samples={
   electric:{count:durations.length,length:.30}
 } as const
 export type Instrument=keyof typeof samples
-export const durationAt=(name:Instrument,index:number)=>name==='electric'?durations[index]/1000:samples[name].length
+export const durationAt=(name:Instrument,index:number)=>name==='electric'?durations[index]/1000:.448
 export const instrument=(kind:Cue,history:HistorySound):Instrument=>
   history==='electric'?'electric':kind==='relay'?'rosewood':'retrospect'
 // Keep a cluster inside the current day step, even at double speed.
@@ -17,14 +17,13 @@ export const arrivalOffset=(index:number,speed:number)=>
   speed>=2?Math.min(index,1)*46:speed<=.5?Math.min(index,3)*92:Math.min(index,1)*92
 export interface Hit {
   name:Instrument; offset:number; duration:number; rate:number
-  gain:number; pan:number; slot:number
+  gain:number; pan:number
 }
 
 // Advance through each recorded performance in its original order and tuning.
 // Playback has its own cursor so that changing modes never skips a live strike.
 export class Effects {
   private next=0
-  private voice=0
   private cursor={rosewood:0,retrospect:0}
   private contacts=[[] as number[],[] as number[]]
   private family=1
@@ -34,7 +33,7 @@ export class Effects {
   private draw:()=>number
   history:HistorySound='electric'
   constructor(random:()=>number=Math.random){this.draw=random}
-  reset(){this.next=0;this.voice=0;this.busy=[]}
+  reset(){this.next=0;this.busy=[]}
   private contact(){
     // A few short closures, then one or two that linger. Shuffle each
     // family separately so the same starter does not keep coming back.
@@ -73,6 +72,6 @@ export class Effects {
       name==='retrospect'?(.041+.0024*Math.min(3,pressure))*(.95+.05*this.draw())/Math.sqrt(1+Math.max(0,pressure-2)*.55):
       .053*(.90+.1*this.draw())/Math.sqrt(1+pressure*.31)
     return {name,offset:index*length,duration,rate,gain,
-      pan:Math.max(-1,Math.min(1,x))*.44,slot:electrical?0:this.voice++%(name==='retrospect'?6:4)}
+      pan:Math.max(-1,Math.min(1,x))*.44}
   }
 }

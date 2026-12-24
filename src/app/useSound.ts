@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {instrument,Effects,type Cue,type HistorySound} from '../live/effects'
-import {fade,playHit,prepareClips,type Voice} from '../live/audio'
+import {SamplePlayer,prepareClips} from '../live/audio'
 
 export function useSound(initial:boolean,history:HistorySound,live:boolean){
   const voiceName=instrument(live?'relay':'arrival',history)
@@ -11,14 +11,11 @@ export function useSound(initial:boolean,history:HistorySound,live:boolean){
   const clips=useRef(new Map<string,AudioBuffer[]>())
   const loading=useRef(new Set<string>())
   const enabled=useRef(initial)
-  const players=useRef(new Map<number,Voice>())
+  const player=useRef<SamplePlayer|null>(null)
   const policy=useRef(new Effects())
   const stop=useCallback(()=>{
     policy.current.reset()
-    const time=context.current?.currentTime
-    if(time===undefined)return
-    for(const voice of players.current.values())fade(voice,time)
-    players.current.clear()
+    player.current?.stop()
   },[])
   useEffect(()=>{active.current=voiceName;policy.current.history=history;stop()},[voiceName,history,stop])
   const cue=useCallback((name:Cue,x=0)=>{
@@ -27,7 +24,7 @@ export function useSound(initial:boolean,history:HistorySound,live:boolean){
     const hit=policy.current.hit(name,ctx.currentTime*1000,x)
     if(!hit)return
     const bank=clips.current.get(hit.name)
-    if(bank)playHit(ctx,bank,players.current,hit)
+    if(bank)player.current?.play(bank,hit)
   },[])
   const unlock=useCallback(()=>{
     if(!enabled.current||document.hidden)return
@@ -37,7 +34,8 @@ export function useSound(initial:boolean,history:HistorySound,live:boolean){
       setIssue('Sound unavailable. Try unmuting again.')
     }
     try{
-      const ctx=context.current??(context.current=new AudioContext({latencyHint:'interactive'}))
+      const ctx=context.current??(context.current=new AudioContext({latencyHint:'balanced'}))
+      player.current??=new SamplePlayer(ctx)
       // Some browsers keep resume pending until a tap. Try again with a
       // genuine gesture, while allowing a remembered unmute where supported.
       if(ctx.state!=='running')void ctx.resume().catch(()=>{})
@@ -79,6 +77,6 @@ export function useSound(initial:boolean,history:HistorySound,live:boolean){
     const id=setTimeout(()=>setIssue(''),4500)
     return ()=>clearTimeout(id)
   },[issue])
-  useEffect(()=>()=>{stop();void context.current?.close();context.current=null},[stop])
+  useEffect(()=>()=>{stop();void context.current?.close();context.current=null;player.current=null},[stop])
   return {audible,toggle,cue,stop,issue}
 }
