@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useId, type ReactNode } from 'react'
-import { Activity, Map as MapIcon, CircleHelp,Check,Info,LocateFixed, Minus, Plus, Radio, Search, X, SlidersHorizontal } from 'lucide-react'
+import { Activity, Pause, CircleHelp,Check,Info,LocateFixed, Minus, Plus, Radio, Search, X, SlidersHorizontal } from 'lucide-react'
 import {gradient,dbLabel,type Scale} from '../model/colour'
 export type Panel='plans'|'search'|'layers'|'about'|'point'|null
 export function Shell({title,children,close,kind}:{title:string;children:ReactNode;close:()=>void;kind:Panel}){
@@ -22,19 +22,20 @@ export function MapButtons({zoom,open,panel,locate,locating}:{zoom:(n:number)=>v
     <button title="Find my location" aria-label="Find my location" disabled={locating} className="surface icon locate" onClick={locate}><LocateFixed/></button>
   </nav>
 }
-export function Plaque({title,open,expanded,loading,live,switchMode,thanks}:{thanks:string;live:boolean;switchMode:()=>void;title:string;open:()=>void;expanded:boolean;loading:boolean}){
+export function Plaque({title,open,expanded,loading,live,liveOn,toggleLive,thanks}:{thanks:string;live:boolean;liveOn:boolean;toggleLive:()=>void;title:string;open:()=>void;expanded:boolean;loading:boolean}){
   return <header>
     <h1>
       <button onClick={open} title="Map information and options" aria-label={'Map information and options, '+title} aria-expanded={expanded} className={'surface plaque'+(loading?' loading':'')}>
-        {thanks?<Check className="antenna published" size={19}/>:live?<Activity className="antenna"/>:<Radio className="antenna" strokeWidth={1.8}/>}
+        {thanks?<Check className="antenna published" size={19}/>:<Radio className="antenna" strokeWidth={1.8}/>}
         <span className={'brand'+(thanks?' published':'')}>{thanks||title}</span>
         <Info className="info-symbol" size={17} strokeWidth={1.85}/>
       </button>
     </h1>
     <span role="status" className="publish-status">{thanks&&'Report published. '+thanks}</span>
-    <button className="surface mode" onClick={switchMode} title={live?'Show predicted coverage':'Watch live activity'}
-      aria-label={live?'Show predicted coverage':'Watch live activity'}>
-      {live?<MapIcon size={17}/>:<Activity size={17}/>}<span>{live?'Coverage':'Live'}</span>
+    <button className="surface mode" onClick={toggleLive} aria-pressed={liveOn}
+      title={live?'Turn off live activity':liveOn?'Live will resume on Today':'Show live activity on Today'}
+      aria-label={liveOn&&!live?'Live activity, paused until Today':'Live activity'}>
+      {liveOn&&!live?<Pause size={16}/>:<Activity size={17}/>}<span>Live</span>
     </button>
   </header>
 }

@@ -8,6 +8,7 @@ export interface Site {
   lat: number
   first: number
   last: number
+  keySuffix?: string
   reported?: LL
   local?: boolean
   height?: number
@@ -26,6 +27,10 @@ export interface Snapshot {
   heightIssue?: boolean
   trackingSince?: number
   collectedAt?: number
+}
+export function ridgelineUrl(site:Site){
+  const key=site.id.split('.')[0]+(site.keySuffix??'')
+  if(!site.local&&/^[0-9a-f]{64}$/i.test(key))return 'https://ridgeline.meshbc.ca/nodes/'+key.toUpperCase()
 }
 export const DAY = 86_400_000
 export const EXPIRY = 7 * DAY

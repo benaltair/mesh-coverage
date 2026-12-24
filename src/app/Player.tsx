@@ -1,12 +1,11 @@
 import {Maximize,Minimize,Pause,Play,Volume2,VolumeX} from 'lucide-react'
-import type {Summary} from '../live/useActivity'
 export interface Playback {
   speed:number;cycle:()=>void
   audible:boolean;toggleSound:()=>void
   full:boolean;toggleFull:()=>void
 }
-export function Start({on,toggle,live=false,disabled=false}:{on:boolean;toggle:()=>void;live?:boolean;disabled?:boolean}){
-  const label=live?(on?'Pause live activity':'Resume live activity'):(on?'Pause history':'Play history')
+export function Start({on,toggle,disabled=false}:{on:boolean;toggle:()=>void;disabled?:boolean}){
+  const label=on?'Pause history':'Play history'
   return <button className="play" title={label} aria-label={label} disabled={disabled} onClick={toggle}>
     {on?<Pause size={19} fill="currentColor" strokeWidth={2.8}/>:<Play size={19} fill="currentColor" strokeWidth={2}/>}
   </button>
@@ -25,16 +24,4 @@ export function Player({settings,live=false}:{settings:Playback;live?:boolean}){
       {full?<Minimize/>:<Maximize/>}
     </button>
   </div>
-}
-const plural=(n:number,name:string)=>n+' '+name+(n===1?'':'s')
-export function LivePlayer({summary,paused,toggle,settings}:{summary:Summary;paused:boolean;toggle:()=>void;settings:Playback}){
-  const {status,packets,relays}=summary
-  return <section className="surface timeline live-player" aria-label="Live relay activity">
-    <Start on={!paused} toggle={toggle} live/>
-    <div className="status">
-      <b><i className={status==='Live'?'on':''}/>{status}</b>
-      <span>{plural(packets,'packet')} · {plural(relays,'relay')}<small> in the last minute</small></span>
-    </div>
-    <Player settings={settings} live/>
-  </section>
 }

@@ -14,3 +14,17 @@
 .all-paths{color:#ffe69a;font-size:13px}
 .reach+.profile{margin-top:0}
 @media(max-width:350px){.reach-toggle{font-size:13px;gap:5px}}
+.ridge-link,.data-credit,.data-credit a{display:inline-flex;align-items:center;gap:3px;color:#aabac6;font-size:13px;line-height:1.35}
+.ridge-link{min-height:30px;margin:-6px 0 4px}
+.data-credit{margin:0 0 13px;flex-wrap:wrap}
+.data-credit a{color:#e0e9f0;margin-left:1px}
+.data-credit a:hover,.ridge-link:hover{color:white}
+.planner-link .gap-toggle{min-height:42px}
+.planner-link .gap-toggle+.note{margin:0 0 8px}
+.area-report{margin:0 0 10px}
+.area-report h3{font-size:14px}
+.area-report p{font-size:13px;margin:3px 0 0}
+.area-report .edit-location{margin:0}
+.site-tips{margin:14px 0;color:#dce3e9;font-size:14px}
+.site-tips summary{cursor:pointer;line-height:2.3}
+.site-tips a{color:#ffe69a}

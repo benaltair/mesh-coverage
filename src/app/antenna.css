@@ -84,7 +84,7 @@
 .height-stepper,.nudge{touch-action:manipulation;-webkit-touch-callout:none}
 .height-stepper button,.nudge button{touch-action:none;user-select:none;-webkit-user-select:none}
 .height-stepper button svg,.nudge button svg{pointer-events:none}
-.app.refining:not(.live) .panel.point{transition:none}
+.app.refining .panel.point{transition:none}
 .editor .height-field{margin-bottom:3px}
 .my-change{font-size:12px;line-height:1.45;color:var(--muted);margin-top:9px}
 .my-change summary{list-style:none;text-align:center;cursor:pointer;padding:8px 0}

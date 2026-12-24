@@ -4,21 +4,20 @@ import type {Envelope} from './types'
 import {relayDirectory,resolveFrame,type Route} from './paths'
 import type {Motion} from '../map/motion'
 
-export type StreamState='Connecting'|'Live'|'Reconnecting'|'Offline'|'Paused'
+export type StreamState='Connecting'|'Live'|'Reconnecting'|'Offline'
 export interface Summary {status:StreamState;packets:number;relays:number;idle:boolean}
 const empty:Summary={status:'Connecting',packets:0,relays:0,idle:false}
 const MINUTE=60_000
 
-// A socket exists only in a visible, playing live view. Pausing the
-// presentation also pauses the upstream subscription and its counters.
-export function useActivity(active:boolean,paused:boolean,sites:Site[],motion:{current:Motion|null}){
+// A socket exists only while Today is visible and Live is enabled.
+// Browsing history tears down the subscription until Today returns.
+export function useActivity(active:boolean,sites:Site[],motion:{current:Motion|null}){
   const [summary,setSummary]=useState(empty)
   const lookup=useRef(relayDirectory([]))
   useEffect(()=>{lookup.current=relayDirectory(sites)},[sites])
   const enabled=active&&!!sites.length
   useEffect(()=>{
     if(!enabled){setSummary(empty);return}
-    if(paused){setSummary(s=>({...s,status:'Paused'}));return}
     let socket:WebSocket|undefined,alive=true,timer=0,attempt=0,last=Date.now(),offset=0
     let status:StreamState='Connecting'
     const packets=new Map<number,Route>()
@@ -103,6 +102,6 @@ export function useActivity(active:boolean,paused:boolean,sites:Site[],motion:{c
       window.removeEventListener('pageshow',visibility)
       document.removeEventListener('visibilitychange',visibility)
     }
-  },[enabled,paused,motion])
+  },[enabled,motion])
   return summary
 }

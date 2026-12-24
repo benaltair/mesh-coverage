@@ -9,9 +9,16 @@ Where could a handheld radio reach the MeshCore network? How much does the ridge
 ## Explore a path
 
 1. Tap a point on land or water for estimated signal strength and the strongest repeater. **Other repeaters in range** lists other predicted handheld paths above the selected lower threshold. Open **Terrain profile** to see the ground, trees and rooftops along the path.
-2. Tap a white dot and expand **Potential neighbors** for estimated antenna-to-antenna links. Tap a row to inspect that path. Choose **Show only this repeater**, then select a destination to examine a specific path.
+2. Tap a white dot and expand **Potential neighbors** for estimated antenna-to-antenna links. Tap a row to inspect that path. **Open on Ridgeline** takes you to the full node page in a new tab. Choose **Show only this repeater**, then select a destination to examine a specific path.
 3. Tap the legend to change the signal range. Blue starts near −113 dBm and amber reaches −72 dBm by default. Moving the endpoints recolours the existing estimate.
 4. Scrub the date to compare the network over time. Copy the address to share your centre and zoom. Private placements, local measurements and preferences stay out of the link.
+5. Switch on **Live** to see recent transmissions over the prediction. The overlay pauses during playback and on older dates, then resumes on Today. The browser remembers your choice.
+
+## Look for gaps
+
+Turn on **Coverage gaps** in Map options. Tap a hollow circle to see what share of the populated samples within 400 m fall below a planning margin of 10 dB above the lower endpoint. The map highlights areas where that share exceeds half. Scrub back a few months to compare, or choose **Preview a repeater here** to test a placement on today’s network.
+
+The circle represents a neighbourhood. It cannot tell you who has reception or where you have permission to install equipment. Try a location you can actually use, check **Potential neighbors**, then do a radio test from the street and from the intended mounting height.
 
 ## Try a repeater
 
@@ -25,7 +32,7 @@ Select **Preview changes** to review before publishing. A shared location requir
 
 Press **K** to play or pause, **M** for sound and **F** for full screen. Choose 0.5×, 1× or 2×. Presentation controls fade while idle and return on movement or a tap. History loops in presentation mode. In iPhone Safari, use Share → Add to Home Screen → Open as Web App, then launch the icon to remove the browser toolbar.
 
-Both modes start muted on a new device. Live uses light marimba strikes at transmitting relays. History starts with Electric. In Map options, choose **Electric** or **Marimba** under Playback sound. The choice is saved on this device. See [audio sources and editing](docs/sound.md).
+Sound starts muted. In Map options, choose **Electric** (the default) or **Music** under Sound effects. The same choice applies to history and Live. Music uses separate recorded marimba performances for the two kinds of activity. The browser remembers the selection, speed and mute setting. See [audio sources and editing](docs/sound.md).
 
 The two 25-second demos use three excerpts of observer traffic on 24 December 2026. Playback represents hop order. Timing is illustrative.
 
@@ -58,5 +65,6 @@ See the [implementation and deployment guide](docs/architecture.md), [design not
 - [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - [Natural Resources Canada MRDEM](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 - BC Gazetteer place names contain information licensed under the [Open Government Licence – British Columbia](https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc).
+- Population estimates from Bondarenko et al. (2025), University of Southampton, [WorldPop Canada 2024, R2025A v1, constrained 100 m grid](https://hub.worldpop.org/geodata/summary?id=72814), [DOI 10.5258/SOTON/WP00839](https://doi.org/10.5258/SOTON/WP00839), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The map uses selected sample positions near developed areas, aggregated by neighbourhood.
 - © [ESA WorldCover project 2021](https://esa-worldcover.org/en/data-access). Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Land cover was aggregated and combined with elevation data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Produced in part using Copernicus WorldDEM-30 and WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.

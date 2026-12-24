@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {DAY,dayOf,endOf,present,type Site,type Snapshot} from '../src/model/geo.ts'
+import {DAY,dayOf,endOf,present,ridgelineUrl,type Site,type Snapshot} from '../src/model/geo.ts'
 import {boundedJSON,normalize,TTL, type Store, type Get} from '../edge/ridgeline.ts'
 import {extend,collect,readMap} from '../edge/history.ts'
 
@@ -31,7 +31,12 @@ test('input filtering keeps only public repeaters with usable coordinates and da
  const s=normalize([...dirty,{...clean,private:'ignored',name:'Test\0 '},source(16,t-100)],t)
  assert.equal(s.sites.length,1)
  assert.equal(s.sites[0].name,'Test')
- assert.deepEqual(Object.keys(s.sites[0]).sort(),['first','id','last','lat','lon','name'])
+ assert.deepEqual(Object.keys(s.sites[0]).sort(),['first','id','keySuffix','last','lat','lon','name'])
+ const full='https://ridgeline.meshbc.ca/nodes/'+clean.publicKey.toUpperCase()
+ assert.equal(ridgelineUrl(s.sites[0]),full)
+ assert.equal(ridgelineUrl({...s.sites[0],id:s.sites[0].id+'.12345'}),full)
+ assert.equal(ridgelineUrl({...s.sites[0],local:true}),undefined)
+ assert.equal(ridgelineUrl({...s.sites[0],keySuffix:'../'}),undefined)
  assert.throws(()=>normalize(dirty,t))
  assert.equal(dayOf(Date.UTC(2026,11,1,6,59,59)),dayOf(t))
  assert.equal(dayOf(Date.UTC(2026,11,1,7)),dayOf(t)+1)
@@ -113,4 +118,18 @@ test('a partial or failed refresh cannot erase good data, and oversized payloads
  assert.equal(cached?.sites.length,15)
  await assert.rejects(()=>boundedJSON(new Response('[1,2,3]'),3))
  await assert.rejects(()=>boundedJSON(new Response('[]',{status:503}),10))
+})
+
+test('directory upgrade validates against the previous site count and obtains full node links',async()=>{
+ const {store,reply,data}=mock()
+ const initial=await collect(store,t,reply(t,32))
+ const old={...initial,sites:initial.sites.map(({keySuffix,...s})=>s)}
+ data.set('timeline-v1',JSON.stringify(old))
+ const partial=await readMap(store,t+2000,reply(t+2000,10))
+ assert.equal(partial?.sites.length,32)
+ data.delete('retry-after') // simulate the 180 s KV expiry
+ const live=await readMap(store,t+4*60000,reply(t+4*60000,32))
+ assert.ok(live?.sites.every(s=>!!ridgelineUrl(s)))
+ const saved=await collect(store,t+TTL,reply(t+TTL,32))
+ assert.ok(saved.sites.every(s=>!!ridgelineUrl(s)))
 })

@@ -14,7 +14,7 @@ export function normalize(data: unknown, now: number): Snapshot {
     const id = publicKey.slice(0,16).toUpperCase()
     const name = String(row.name || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,72) || 'Repeater ' + id.slice(0,6)
     if ((indexed.get(id)?.last ?? 0) < last)
-      indexed.set(id, {id, name, lon, lat, first, last})
+      indexed.set(id, {id, name, lon, lat, first, last, keySuffix:publicKey.slice(16).toUpperCase()})
   }
   const sites = [...indexed.values()].sort((a,b)=>a.first-b.first || a.id.localeCompare(b.id))
   if (!sites.length) throw new Error('Empty directory')
@@ -56,7 +56,7 @@ export async function acquire(now:number,get:Get,previous?:Snapshot|null) {
   return fresh
 }
 export async function directory(store:Store, now:number, get:Get = fetch, history?:Snapshot|null) {
-  const key = 'ridgeline-v1'
+  const key = 'ridgeline-v2'
   const saved = await store.get(key).catch(()=>null)
   let previous: Snapshot|undefined=history&&now-history.time<7*DAY?history:undefined
   if (saved) {
@@ -65,7 +65,7 @@ export async function directory(store:Store, now:number, get:Get = fetch, histor
       if (parsed?.sites?.length && now-parsed.time < 7*DAY && parsed.time>(previous?.time??0)) previous = parsed
     } catch { /* reacquire */ }
   }
-  if (previous && now-previous.time < TTL) return previous
+  if (previous && now-previous.time < TTL && previous.sites.some(s=>!!s.keySuffix)) return previous
   if (previous && await store.get('retry-after').catch(()=>null)) return {...previous, outdated:true}
   try {
     const fresh=await acquire(now,get,previous)

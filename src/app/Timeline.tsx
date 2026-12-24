@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { Redo2 } from 'lucide-react'
 import {Player,Start,type Playback} from './Player'
+import type {Summary} from '../live/useActivity'
 import { DAY,outputDate } from '../model/geo'
 
-interface Props {settings:Playback;start:number;end:number;day:number;playing:boolean;setDay:(value:number)=>void;setPlaying:(on:boolean)=>void}
+interface Props {liveOn:boolean;summary?:Summary;settings:Playback;start:number;end:number;day:number;playing:boolean;setDay:(value:number)=>void;setPlaying:(on:boolean)=>void}
 export function months(start:number,end:number){
   const ticks:Array<{pos:number;label:string}>=[]
   const first=new Date(start*DAY)
@@ -18,7 +19,7 @@ export function months(start:number,end:number){
   }
   return ticks
 }
-export function Timeline({settings,start,end,day,playing,setDay,setPlaying}:Props){
+export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summary,liveOn}:Props){
   const ticks=useMemo(()=>months(start,end),[start,end])
   const today=day===end
   const selected=outputDate(day)
@@ -32,7 +33,7 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying}:Prop
     return ()=>clearTimeout(handle)
   },[playing,day,end,step,setPlaying,setDay,settings.speed,settings.full,start])
   function jump(value:number){setPlaying(false);setDay(value)}
-  return <section className={'surface timeline history-player'+(playing||settings.full?' extended':'')} aria-label="Coverage history">
+  return <section className={'surface timeline history-player'+(playing||settings.full||liveOn?' extended':'')+(liveOn?' with-live':'')} aria-label="Coverage history">
     <Start on={playing} disabled={start>=end}
       toggle={()=>{if(!playing&&today)setDay(start);setPlaying(!playing)}}/>
     <div className="rail">
@@ -45,12 +46,15 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying}:Prop
       </div>
     </div>
     <div className="datestamp">
-      {today?<div><b>Today</b><span>{selected}</span></div>:
+      {summary?<div className="relay-counts" title={summary.packets+' packets · '+summary.relays+' relays in the last minute'}>
+        <b><i className={summary.status==='Live'?'on':''}/>{summary.status==='Live'?'Today':summary.status}</b>
+        <span>{summary.packets} {summary.packets===1?'pkt':'pkts'} · {summary.relays} {summary.relays===1?'relay':'relays'}</span>
+      </div>:today?<div><b>Today</b><span>{selected}</span></div>:
        <button className="return" onClick={()=>jump(end)} title="Jump forward to today" aria-label="Jump forward to today">
          <b>{outputDate(day,{month:'short',day:'numeric',...(new Date(day*DAY).getUTCFullYear()!==new Date(end*DAY).getUTCFullYear()?{year:'2-digit'}:{})})}</b>
          <span><Redo2 size={12}/> Today</span>
        </button>}
     </div>
-    <Player settings={settings}/>
+    <Player settings={settings} live={!!summary}/>
   </section>
 }

@@ -79,7 +79,7 @@ export async function collect(store:Store,now:number,get:Get=fetch){
     const previousById=new Map(active.map(s=>[s.id,s]))
     const changed=active.length!==next.sites.length||next.sites.some(s=>{
       const p=previousById.get(s.id)
-      return !p||p.name!==s.name||p.first>s.first||
+      return !p||p.keySuffix!==s.keySuffix||p.name!==s.name||p.first>s.first||
         distance([s.lon,s.lat],[p.lon,p.lat])>=LOCATION_CHANGE||
         (p.last+EXPIRY>=old.time)!==(s.last+EXPIRY>=now)
     })
@@ -94,7 +94,8 @@ export async function collect(store:Store,now:number,get:Get=fetch){
 
 export async function readMap(store:Store,now:number,get:Get=fetch){
   const old=await previous(store).catch(()=>null)
-  if(old&&now-old.time<CHECKPOINT+90_000)return old
+  const keyed=old?.sites.some(s=>!!s.keySuffix)
+  if(old&&keyed&&now-old.time<CHECKPOINT+90_000)return old
   // Keep serving new repeaters if a scheduled event is ever delayed.
   const next=await directory(store,now,get,old)
   if(next&&(!old||next.time>old.time)){

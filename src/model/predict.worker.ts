@@ -1,5 +1,7 @@
 import {Archives,decompress,ViewField,type Dense} from './archive.ts'
 import engineUrl from './radio.wasm?url'
+import areaUrl from './settlements.bin?url'
+import {gapPadding,isGap,neighbourhoods,type Settlement,type Neighbourhood} from './gaps.ts'
 import { Field, Tiles, Obstacles, chooseZoom, plan, radio, regionFor, unzip } from './field.ts'
 import { distance, merc, type Site } from './geo.ts'
 import { DEFAULT_SCALE, mapped, normalized, paint } from './colour.ts'
@@ -52,11 +54,29 @@ let current:ViewField|undefined
 let latest:View|undefined
 let generation=0,working=false
 let stations:Site[]=[]
-let options:Options={range:DEFAULT_SCALE,time:Date.now(),only:null,adjusted:false,point:null}
+let options:Options={range:DEFAULT_SCALE,time:Date.now(),only:null,adjusted:false,gaps:false,point:null}
 let observed:Observation[]=[]
 let correction:Adjustment|undefined
 let lastRender=''
 let renderPending=false
+let places:Settlement[]|undefined,loading=false
+let areas:Neighbourhood[]=[]
+
+function updateGaps(f:ViewField){
+  if(!options.gaps||!complete){areas=[];return}
+  if(places){
+    areas=neighbourhoods(places,f.spec.r,f.pixels,options.range.low)
+    send({type:'gaps',areas:areas.filter(isGap)})
+    return
+  }
+  if(loading)return
+  loading=true
+  void bytes(areaUrl).then(decompress).then(data=>{
+    places=JSON.parse(new TextDecoder().decode(data))
+    lastRender=''
+    renderSoon()
+  }).catch(()=>send({type:'gaps',areas:[],error:true})).finally(()=>{loading=false})
+}
 
 function inspect(f:ViewField){
   const {point,time,only,adjusted}=options
@@ -72,7 +92,8 @@ function inspect(f:ViewField){
       if(snr!==null){total+=n;sum+=snr*n}
     }
   }
-  send({type:'sample',result:{...details,point,paths:paths.filter(p=>p.power>=options.range.low),score:mapped(normalized(at.power,options.range),adj,index),influence:adj?.weight[index]??0,
+  const area=options.gaps?areas.find(p=>p.point[0]===point[0]&&p.point[1]===point[1]):undefined
+  send({type:'sample',result:{...details,area,point,paths:paths.filter(p=>p.power>=options.range.low),score:mapped(normalized(at.power,options.range),adj,index),influence:adj?.weight[index]??0,
     nearby,snr:total?sum/total:null}})
 }
 function render(){
@@ -81,7 +102,7 @@ function render(){
   if(!f)return
   const {r,m}=f.spec,{time,only,adjusted,range}=options
   const style=range.low+'/'+range.high+'/'+adjusted
-  const key=[time,only,style].join(':')
+  const key=[time,only,options.gaps,style].join(':')
   if(lastRender!==key){
     const values=f.combine(time,only)
     if(adjusted&&!correction)correction=corrections(r,m,observed,time)
@@ -90,6 +111,7 @@ function render(){
       const rgba=paint(values,r.w,r.h,adj,range)
       send({type:'frame',r,rgba,time,only,adjusted,step:m,used:adj?.used??0},[rgba.buffer])
     }
+    updateGaps(f)
     lastRender=key
   }
   inspect(f)
@@ -105,7 +127,8 @@ function sameLocations(next:Site[]){
 function covers(f:ViewField,view:View){
   const {r}=f.spec
   const [x0,y0]=merc(view.bounds[0],view.bounds[3],r.z),[x1,y1]=merc(view.bounds[2],view.bounds[1],r.z)
-  return r.x<=x0&&r.y<=y0&&r.x+r.w>=x1&&r.y+r.h>=y1
+  const margin=view.gaps?gapPadding(r.z):0
+  return r.x<=x0-margin&&r.y<=y0-margin&&r.x+r.w>=x1+margin&&r.y+r.h>=y1+margin
 }
 async function compute(view:View,seq:number) {
   trace('starting '+seq)
@@ -119,7 +142,8 @@ async function compute(view:View,seq:number) {
     return
   }
   send({type:'progress',busy:true})
-  let field=new ViewField(regionFor(bounds,z),sites)
+  const viewRegion=(level:number)=>regionFor(bounds,level,.085,view.gaps?gapPadding(level):0)
+  let field=new ViewField(viewRegion(z),sites)
   let fallback=false
   try{
     await archives.inflate(field,valid)
@@ -129,7 +153,7 @@ async function compute(view:View,seq:number) {
     if(!valid())return
     fallback=true
     const level=chooseZoom(bounds,zoom,mobile?26_000:50_000)
-    field=new ViewField(regionFor(bounds,level),sites)
+    field=new ViewField(viewRegion(level),sites)
   }
   if(!valid())return
   const {r}=field.spec

@@ -10,7 +10,7 @@ export const samples={
 export type Instrument=keyof typeof samples
 export const durationAt=(name:Instrument,index:number)=>name==='electric'?durations[index]/1000:samples[name].length
 export const instrument=(kind:Cue,history:HistorySound):Instrument=>
-  kind==='relay'?'rosewood':history==='electric'?'electric':'retrospect'
+  history==='electric'?'electric':kind==='relay'?'rosewood':'retrospect'
 // Keep a cluster inside the current day step, even at double speed.
 // Additional sites still light up together at the end of the cluster.
 export const arrivalOffset=(index:number,speed:number)=>
@@ -64,14 +64,14 @@ export class Effects {
     // One sound per distinct onset. Electric closes the previous contact
     // early during bursts instead of suppressing the next one.
     this.next=ms+(name==='rosewood'?47:32)
-    // A group of new sites swells modestly. Live maintains its existing
-    // gain control. History has two extra slots for the longer bursts.
+    // A little swell for the first arrivals, then trim the combined tails
+    // to keep busy passages close to the perceived level of Electric.
     this.busy=this.busy.filter(at=>ms-at<310)
     const pressure=this.busy.length
     this.busy.push(ms)
     const gain=electrical?.115*(.83+.17*this.draw()):
-      name==='retrospect'?(.207+.012*Math.min(4,pressure))*(.95+.05*this.draw()):
-      .304*(.90+.1*this.draw())/Math.sqrt(1+pressure*.31)
+      name==='retrospect'?(.041+.0024*Math.min(3,pressure))*(.95+.05*this.draw())/Math.sqrt(1+Math.max(0,pressure-2)*.55):
+      .053*(.90+.1*this.draw())/Math.sqrt(1+pressure*.31)
     return {name,offset:index*length,duration,rate,gain,
       pan:Math.max(-1,Math.min(1,x))*.44,slot:electrical?0:this.voice++%(name==='retrospect'?6:4)}
   }

@@ -1,6 +1,7 @@
 import { Map, LngLat, type CanvasSource, type GeoJSONSource, type MapMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { style } from './style'
+import { spread,type Neighbourhood } from '../model/gaps'
 import { MAX_SHIFT } from '../model/antenna'
 import { corners } from '../model/field'
 import { regionalZoom,overviewZoom,limitCenter,readView,viewHash,MAX_ZOOM } from './camera'
@@ -9,11 +10,11 @@ import type { Inbound, Outbound, Options, Sample } from '../model/protocol'
 import type { Observation } from '../model/observations'
 
 type Frame=Extract<Outbound,{type:'frame'}>
-export interface Pick {point:LL;site?:Site;name?:string;surface?:'Water'|'Land'}
+export interface Pick {point:LL;site?:Site;area?:boolean;name?:string;surface?:'Water'|'Land'}
 interface Callbacks {
   pick:(v:Pick)=>void
   scale:(metres:number,width:number)=>void
-  update:(v:{busy?:boolean;failure?:string;resolution?:number;used?:number;mapError?:boolean})=>void
+  update:(v:{busy?:boolean;failure?:string;resolution?:number;used?:number;mapError?:boolean;areaError?:boolean})=>void
   sample:(sample:Sample|null)=>void
 }
 interface Settings extends Options { live:boolean; visible:boolean; opacity:number; sites:Site[]; cells:Observation[] }
@@ -30,6 +31,9 @@ export class Atlas {
   canvas=document.createElement('canvas')
   signature=''
   sitesKey=''
+  private areas:Neighbourhood[]=[]
+  private markers:Neighbourhood[]=[]
+  private gapsKey=''
   timer=0
   placing=false
   editing=false
@@ -63,6 +67,12 @@ export class Atlas {
         return
       }
       if(data.type==='progress')cb.update({busy:data.busy,failure:data.error??''})
+      else if(data.type==='gaps'){
+        if(!this.options?.gaps)return
+        this.areas=data.areas
+        cb.update({areaError:!!data.error})
+        this.refreshGaps()
+      }
       else if(data.type==='frame'){
         if(this.loaded)this.display(data)
         else this.queued=data
@@ -87,13 +97,17 @@ export class Atlas {
       map.addLayer({id:'site-blockers',type:'symbol',source:'sites',
         layout:{'icon-image':'site-room','icon-allow-overlap':true,'icon-ignore-placement':false,'icon-padding':0,
           'icon-size':['interpolate',['linear'],['zoom'],7,.33,8.55,.56,10,1,13,1.2]}})
+      map.addLayer({id:'gap-blockers',type:'symbol',source:'gaps',
+        layout:{'icon-image':'site-room','icon-allow-overlap':true,'icon-ignore-placement':false,'icon-padding':1,
+          'icon-size':['interpolate',['linear'],['zoom'],6,.95,9,1.35,12,1.85,15,2.4]}})
       this.loaded=true
       if(this.options?.live)this.tint(true)
-      this.refreshSites();this.refreshPoint()
+      this.refreshSites();this.refreshPoint();this.refreshGaps()
       if(this.queued){this.display(this.queued);this.queued=undefined}
       this.updateScale()
     })
     map.on('zoom',()=>this.updateScale())
+    map.on('zoomend',()=>this.refreshGaps())
     map.on('moveend',()=>{
       this.share()
       this.updateScale()
@@ -103,7 +117,7 @@ export class Atlas {
     map.on('click',e=>this.pick(e))
     map.on('mousemove',e=>{
       if(!this.loaded||map.isMoving())return
-      map.getCanvas().style.cursor=this.nearest(e,7)?'pointer':''
+      map.getCanvas().style.cursor=this.nearest(e,7)||this.gapNear(e,14)?'pointer':''
     })
     map.on('move',this.queueLocation)
     window.addEventListener('hashchange',this.restore)
@@ -148,14 +162,34 @@ export class Atlas {
     }
     return result
   }
+  private refreshGaps(){
+    if(!this.loaded)return
+    const st=this.options
+    const locations:LL[]=st?.gaps?st.sites.filter(s=>(st.visible||s.local)&&present(s,st.time)).map(s=>[s.lon,s.lat]):[]
+    const spacing=Math.max(36,Math.min(66,95-this.map.getZoom()*5))
+    this.markers=st?.gaps?spread(this.areas,p=>this.map.project(p),spacing,locations):[]
+    const key=this.markers.map(a=>a.point.join(',')).join('/')
+    if(this.gapsKey===key)return
+    this.gapsKey=key
+    this.map.getSource<GeoJSONSource>('gaps')?.setData({
+      type:'FeatureCollection',features:this.markers.map(({point})=>({
+        type:'Feature',geometry:{type:'Point',coordinates:point},properties:{}
+      }))
+    })
+  }
+  private gapNear(e:MapMouseEvent,hit:number){
+    if(!this.options?.gaps||this.editing||this.placing)return
+    return this.markers.find(a=>this.map.project(a.point).dist(e.point)<hit)
+  }
   surface(point:LL):Pick['surface']{
     if(!this.loaded||!this.geoLoaded||!this.map.getBounds().contains(point))return
     return this.map.queryRenderedFeatures(this.map.project(point),{layers:['water']}).length?'Water':'Land'
   }
   pick(e:MapMouseEvent){
     const site=this.nearest(e,matchMedia('(pointer:coarse)').matches?17:10)
-    const point:LL=site?[site.lon,site.lat]:e.lngLat.toArray()
-    this.cb.pick({point,site,surface:this.surface(point)})
+    const area=site?undefined:this.gapNear(e,matchMedia('(pointer:coarse)').matches?21:16)
+    const point:LL=site?[site.lon,site.lat]:area?.point??e.lngLat.toArray()
+    this.cb.pick({point,site,area:!!area,name:area?area.name+' area':undefined,surface:this.surface(point)})
     const {clientWidth:w,clientHeight:h}=this.map.getContainer()
     if(!this.placing&&!this.editing&&((w<680&&e.point.y>h*.55)||(w>=680&&e.point.x<360&&e.point.y<410)))
       this.go(point,this.map.getZoom())
@@ -164,13 +198,18 @@ export class Atlas {
     const before=this.options
     this.options=options
     if(before?.live!==options.live)this.tint(options.live)
-    if(before?.sites!==options.sites)this.request()
+    if(before?.gaps!==options.gaps){
+      this.areas=[]
+      this.refreshGaps()
+    }
+    if(before?.sites!==options.sites||options.gaps&&!before?.gaps)this.request()
     if(before?.cells!==options.cells)this.send({type:'measurements',cells:options.cells})
-    const {time,adjusted,only,point,range}=options
-    if(before?.time!==time||before?.only!==only||before?.adjusted!==adjusted||before?.point!==point||before?.range!==range)
-      this.send({type:'render',options:{time,only,adjusted,point,range}})
+    const {time,adjusted,only,point,range,gaps}=options
+    if(before?.gaps!==gaps||before?.time!==time||before?.only!==only||before?.adjusted!==adjusted||before?.point!==point||before?.range!==range)
+      this.send({type:'render',options:{time,only,adjusted,point,range,gaps}})
     if(before?.point!==point)this.refreshPoint()
     if(before?.live!==options.live||before?.time!==time||before?.only!==only||before?.visible!==options.visible||before?.sites!==options.sites)this.refreshSites()
+    if(gaps&&before?.visible!==options.visible)this.refreshGaps()
     if(before?.opacity!==options.opacity&&this.map.getLayer('coverage'))
       this.map.setPaintProperty('coverage','raster-opacity',options.opacity)
   }
@@ -229,7 +268,7 @@ export class Atlas {
   request(){
     if(!this.options?.sites.length||this.dispose)return
     const b=this.map.getBounds()
-    this.send({type:'view',sites:this.options.sites,bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],
+    this.send({type:'view',gaps:this.options.gaps,sites:this.options.sites,bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],
       zoom:this.map.getZoom(),mobile:this.map.getContainer().clientWidth<680})
   }
   zoom(by:number){this.map.zoomTo(this.map.getZoom()+by,{duration:duration(280)})}

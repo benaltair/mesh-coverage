@@ -182,8 +182,14 @@ export function TestList({actions}:{actions:Editing}){
   const {items,enabled}=plans.plans
   return <div className="test-list">
     <p>Place a repeater to see how it would change coverage. Drag its yellow pin or adjust its antenna height.</p>
-    <p className="note">{plans.temporary?'Storage is off. Pins last until you close or reload this tab.':'Saved only on this device.'} Previews stay out of Live, playback and shared links.</p>
+    <p className="note">{plans.temporary?'Storage is off. Pins last until you close or reload this tab.':'Saved only on this device.'} Previews stay out of live traffic, history and shared links.</p>
     <button className="primary" onClick={()=>add()}><Plus size={16}/>Place a repeater</button>
+    <details className="site-tips">
+      <summary>Choosing a spot</summary>
+      <p>Start near the place you want to reach. Try two or three positions and compare their terrain profiles. A little extra height can help clear nearby trees.</p>
+      <p>Check Potential neighbors for a way back to the mesh. At the site, use Discover in MeshCore and check for replies from the places that matter to you.</p>
+      <a href="https://mesh.cowichan.org/#outdoor-repeater" rel="noopener noreferrer" target="_blank">Choosing an outdoor repeater ↗</a>
+    </details>
     {!!items.length&&<>
       <button className="row switch test-all" role="switch" aria-checked={enabled} onClick={()=>plans.show(!enabled)}><span>Show previews</span><i/></button>
       {items.map(t=><div className="trial" key={t.id}>

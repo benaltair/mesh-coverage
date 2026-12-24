@@ -68,6 +68,7 @@ export function style(mobile:boolean):StyleSpecification {
       shadeFine:terrain([-125.50781249,48.10743119,-121.81640626,49.9512199],11,11,true),
       detail:terrain([-125.50781249,48.10743119,-121.81640626,49.9512199],11,11),
       towns:{type:'geojson',data:localLabelFeatures},
+      gaps:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       sites:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       pin:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
     },
@@ -117,6 +118,13 @@ export function style(mobile:boolean):StyleSpecification {
       local(2,8.9,20*factor),
       local(1,7,18*factor),
       local(0,4,23*factor),
+      {id:'gap-contrast',type:'circle',source:'gaps',paint:{
+        'circle-radius':['interpolate',['linear'],['zoom'],6,4,9,6,12,9,15,13],
+        'circle-color':'#0e1a25','circle-opacity':.15,'circle-stroke-color':'#081620',
+        'circle-stroke-width':4.3,'circle-stroke-opacity':.8}},
+      {id:'gap-rings',type:'circle',source:'gaps',paint:{
+        'circle-radius':['interpolate',['linear'],['zoom'],6,5.25,9,7.25,12,10.25,15,14.25],
+        'circle-opacity':0,'circle-stroke-color':'#d6dfe5','circle-stroke-width':1.8,'circle-stroke-opacity':.94}},
       {id:'repeater-glow',type:'circle',source:'sites',paint:{
         'circle-radius':['interpolate',['linear'],['zoom'],7,3.8,8.5,5.1,10,9,13,11],'circle-color':'#02090d','circle-opacity':.63,'circle-blur':.72}},
       {id:'repeaters',type:'circle',source:'sites',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,1.35,8.55,2,9,2.7,10,3.8,13,5,16,6],

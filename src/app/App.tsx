@@ -11,12 +11,12 @@ import { useActivity } from '../live/useActivity'
 import {fullscreenElement} from './fullscreen'
 import { usePresentation } from './usePresentation'
 import { useSound } from './useSound'
-import { LivePlayer,type Playback } from './Player'
+import type { Playback } from './Player'
 import { FOCUS,dayOf,distance,endOf,inRegion,infrastructure,outputDate,present,type Site } from '../model/geo'
 import type { Sample } from '../model/protocol'
 import { parseFile,type Observation } from '../model/observations'
 import { useDirectory } from './useDirectory'
-import {preferences,remember} from './preferences'
+import {preferences,remember,liveAt,initialLive} from './preferences'
 import { Plaque,MapButtons,Legend,Shell,Credits,type Panel } from './Controls'
 import { Timeline } from './Timeline'
 import { Layers,About,PointPanel,SearchPanel } from './Panels'
@@ -26,26 +26,22 @@ import './player.css'
 const THANKS='Thank you for contributing!'
 const EMPTY:Site[]=[]
 const NONE:Observation[]=[]
-const init={busy:true,failure:'',resolution:0,used:0,mapError:false}
+const init={busy:true,failure:'',resolution:0,used:0,mapError:false,areaError:false}
 export function App(){
   const mapEl=useRef<HTMLDivElement>(null)
   const atlas=useRef<Atlas|null>(null)
   const pins=useRef<PlanMarkers|null>(null)
   const intercept=useRef<(p:Pick)=>boolean>(()=>false)
   const motion=useRef<Motion|null>(null)
-  const [live,setLive]=useState(()=>new URLSearchParams(location.search).get('live')==='1')
-  const [paused,setPaused]=useState(false)
   const [saved]=useState(()=>preferences())
+  const [liveOn,setLiveOn]=useState(()=>initialLive(location.search,saved.live))
+  const [showGaps,setShowGaps]=useState(saved.gaps)
+  const [liveOpacity,setLiveOpacity]=useState(saved.liveOpacity)
   const [speed,setSpeed]=useState(saved.speed)
   const [panel,setPanel]=useState<Panel>(null)
   const presentation=usePresentation(!!panel)
   const {ignorePick}=presentation
   const [historySound,setHistorySound]=useState(saved.history)
-  const sound=useSound(saved.audible,historySound,live)
-  const playback:Playback={
-    speed,cycle:()=>setSpeed(v=>v===1?2:v===2?.5:1),audible:sound.audible,toggleSound:sound.toggle,
-    full:presentation.full,toggleFull:presentation.toggle
-  }
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const [locating,setLocating]=useState(false)
@@ -58,12 +54,6 @@ export function App(){
   const [opacity,setOpacity]=useState(saved.opacity)
   const [range,setRange]=useState(saved.range)
   const [visible,setVisible]=useState(saved.visible)
-  useEffect(()=>{
-    const save=()=>remember({history:historySound,speed,audible:sound.audible,opacity,visible,range})
-    const timer=setTimeout(save,120)
-    window.addEventListener('pagehide',save)
-    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
-  },[historySound,speed,sound.audible,opacity,visible,range])
   const [isolated,setIsolated]=useState<string|null>(null)
   const [measurements,setMeasurements]=useState<Observation[]>(NONE)
   const [imported,setImported]=useState(false)
@@ -73,9 +63,22 @@ export function App(){
   const {data,pending,failure,refresh,apply}=useDirectory()
   const directory=useMemo(()=>data?.sites.filter(infrastructure)??EMPTY,[data])
   const end=dayOf(data?.time??Date.now()),start=directory.length?Math.max(end-365,dayOf(directory[0].from??directory[0].first)):end
-  const day=live||manual===null?end:Math.max(start,Math.min(manual,end))
+  const day=manual===null?end:Math.max(start,Math.min(manual,end))
   const instant=Math.min(endOf(day),data?.time??Date.now())
-  const canPlan=!live&&day===end&&!playing&&!!data
+  const live=liveAt(liveOn,day,end,playing)
+  const background=live?liveOpacity:opacity
+  const sound=useSound(saved.audible,historySound,live)
+  const playback:Playback={
+    speed,cycle:()=>setSpeed(v=>v===1?2:v===2?.5:1),audible:sound.audible,toggleSound:sound.toggle,
+    full:presentation.full,toggleFull:presentation.toggle
+  }
+  useEffect(()=>{
+    const save=()=>remember({history:historySound,speed,audible:sound.audible,opacity,visible,range,live:liveOn,gaps:showGaps,liveOpacity})
+    const timer=setTimeout(save,120)
+    window.addEventListener('pagehide',save)
+    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
+  },[historySound,speed,sound.audible,opacity,visible,range,liveOn,showGaps,liveOpacity])
+  const canPlan=day===end&&!playing&&!!data
   const plans=usePlans(canPlan)
   const {stop,preview,trials,draft,placing}=plans
   const sites=useMemo(()=>{
@@ -88,10 +91,11 @@ export function App(){
     const site=current.find(s=>s.id===pick.site?.id)
     return site?{...pick,site,point:[site.lon,site.lat] as [number,number]}:null
   },[current,pick])
-  const station=live?undefined:current.find(s=>s.id===isolated)
+  const station=current.find(s=>s.id===isolated)
   const only=station?.id??null
-  const summary=useActivity(live,paused,data?.sites??EMPTY,motion)
-  const adjusted=!live&&blend&&day===end&&!only&&measurements.length>0
+  const summary=useActivity(live,data?.sites??EMPTY,motion)
+  const gaps=showGaps&&!only&&!placing&&!draft
+  const adjusted=blend&&day===end&&!only&&measurements.length>0
 
   const open=useCallback((next:Panel)=>{
     stop();setPanel(value=>value===next?null:next)
@@ -103,14 +107,13 @@ export function App(){
     if(performance.now()<ignorePick.current)return
     stop();setPanel('point');setPick(value);setSample(null);setPlaying(false);setNotice('')
   },[ignorePick,stop])
-  const switchMode=useCallback(()=>{
+  const toggleLive=useCallback(()=>{
     const url=new URL(location.href)
-    if(live)url.searchParams.delete('live')
+    if(liveOn)url.searchParams.delete('live')
     else url.searchParams.set('live','1')
     history.replaceState(history.state,'',url)
-    setLive(!live);setPlaying(false);setPaused(false);setIsolated(null)
-    close()
-  },[live,close])
+    setLiveOn(!liveOn)
+  },[liveOn])
   const changeDay=useCallback((n:number)=>{setManual(n>=end?null:n)},[end])
   useEffect(()=>{
     try{
@@ -133,7 +136,7 @@ export function App(){
     },
     end:close,
     focus:s=>atlas.current?.focusPin(s.local?[s.lon,s.lat]:reported(s),!s.local),
-    toggle(v){if(live){switchMode();setManual(null)}setIsolated(v);close()},
+    toggle(v){setIsolated(v);close()},
     selectTrial(t){
       setManual(null);setPlaying(false);setIsolated(null)
       plans.modify(t.id,{on:true})
@@ -200,14 +203,11 @@ export function App(){
       stop();setNotice('This repeater changed. Check the updated site before editing.')
     }
   },[canPlan,placing,draft,directory,stop])
-  useEffect(()=>{motion.current?.clear();sound.stop()},[live,sound.stop])
   useEffect(()=>{
-    if(live?paused:!playing){
-      if(!live)motion.current?.clear()
-      sound.stop()
-    }
-  },[live,playing,paused,sound.stop])
-  useEffect(()=>{motion.current?.configure(speed,live&&paused)},[live,paused,speed])
+    motion.current?.clear()
+    sound.stop()
+  },[live,playing,sound.stop])
+  useEffect(()=>{motion.current?.configure(speed,false)},[speed])
   const previousDay=useRef({day,ids:new Set<string>()})
   useEffect(()=>{
     const before=previousDay.current
@@ -220,8 +220,8 @@ export function App(){
   },[day,current,playing,live])
   useEffect(()=>{
     atlas.current?.set({range,sites,time:instant,point:picked?.point??null,only,visible,
-      opacity:live?opacity*.28:opacity,adjusted,cells:measurements,live})
-  },[sites,instant,picked,only,visible,opacity,adjusted,measurements,range,live])
+      opacity:background,adjusted,cells:measurements,live,gaps})
+  },[sites,instant,picked,only,visible,background,adjusted,measurements,range,live,gaps])
   useEffect(()=>{
     if(pick?.site&&!current.some(s=>s.id===pick.site?.id))close()
     if(isolated&&!station)setIsolated(null)
@@ -245,8 +245,7 @@ export function App(){
       if(e.key.toLowerCase()==='m')void sound.toggle()
       if(e.key.toLowerCase()==='k'||(e.code==='Space'&&!(e.target instanceof HTMLButtonElement))){
         e.preventDefault()
-        if(live)setPaused(v=>!v)
-        else if(start<end){
+        if(start<end){
           if(!playing&&day===end)changeDay(start)
           setPlaying(!playing)
         }
@@ -300,7 +299,7 @@ export function App(){
     setBlend(true);setIsolated(null)
   }
 
-  const title=live?'Live mesh activity':station?'Single repeater':preview||trials.length?'Coverage preview':adjusted?'Adjusted mesh coverage':'Predicted mesh coverage'
+  const title=station?'Single repeater':preview||trials.length?'Coverage preview':adjusted?'Adjusted mesh coverage':'Predicted mesh coverage'
   const warning=error||status.failure||(notice!==THANKS&&notice)||sound.issue||(failure&&data?'Using saved repeater data.':failure)||
     (data?.outdated?'Ridgeline is unavailable. Showing data from '+new Date(data.time).toLocaleDateString('en-CA')+'.':'')||
     (data?.heightIssue?'Community heights are unavailable. Showing 4 m assumptions.':'')||
@@ -309,7 +308,7 @@ export function App(){
     data-grid={status.resolution} data-busy={status.busy} data-count={current.length}
     aria-label="Mesh coverage">
     <div ref={mapEl} id="map" />
-    <Plaque thanks={notice===THANKS?THANKS:''} live={live} switchMode={switchMode} title={title} expanded={panel==='layers'} open={()=>open('layers')} loading={!error&&!failure&&(status.busy||pending)}/>
+    <Plaque thanks={notice===THANKS?THANKS:''} live={live} liveOn={liveOn} toggleLive={toggleLive} title={title} expanded={panel==='layers'} open={()=>open('layers')} loading={!error&&!failure&&(status.busy||pending)}/>
     <MapButtons panel={panel} open={open} zoom={n=>atlas.current?.zoom(n)} locate={locate} locating={locating}/>
     {station&&!panel&&<button className="surface single" onClick={()=>setIsolated(null)} aria-label="Show all repeaters">
       <RadioTower size={16}/><span>{station.name}</span><X size={16}/></button>}
@@ -320,8 +319,8 @@ export function App(){
     {warning&&<div className="surface warning" role="status">{warning}{!notice&&!sound.issue&&!error&&
       <button className="icon" aria-label="Retry loading" onClick={()=>{if(status.mapError)location.reload();else{void refresh();atlas.current?.request()}}}><RotateCw size={15}/></button>}</div>}
     <Legend {...scale} live={live} range={range} open={()=>open('layers')} expanded={panel==='layers'}/>
-    {live?<LivePlayer summary={summary} paused={paused} toggle={()=>setPaused(v=>!v)} settings={playback}/>:
-      <Timeline start={start} end={end} day={day} playing={playing} setPlaying={setPlaying} setDay={changeDay} settings={playback}/>}
+    <Timeline start={start} end={end} day={day} playing={playing} setPlaying={setPlaying} setDay={changeDay}
+      settings={playback} liveOn={liveOn} summary={live?summary:undefined}/>
     {presentation.hint&&!presentation.hidden&&!panel&&<div role="status" className="surface screen-hint">{presentation.hint}</div>}
     {presentation.full&&<div className="presentation-caption" aria-hidden>
       <b>{live?summary.status:outputDate(day)}</b><span>{live?summary.relays+' relays · last minute':current.length+' repeaters'}</span>
@@ -329,7 +328,9 @@ export function App(){
     <Credits about={()=>open('about')}/>
     {panel&&<Shell key={panel} kind={panel} close={close} title={panel==='plans'?'Repeater placement':panel==='search'?'Search':panel==='layers'?'Map options':panel==='about'?'Signal strength':pick?.site?.name??pick?.name??'Signal at this point'}>
       {panel==='plans'&&<TestList actions={actions}/>}
-      {panel==='layers'&&<Layers historySound={historySound} setHistorySound={setHistorySound} tests={plans.plans.items.length} manage={()=>open('plans')} live={live} {...{data,instant,opacity,setOpacity,visible,setVisible,importFile,adjusted,range,setRange}} historical={day<end}
+      {panel==='layers'&&<Layers historySound={historySound} setHistorySound={setHistorySound} tests={plans.plans.items.length} manage={()=>open('plans')} live={live} opacity={background} setOpacity={live?setLiveOpacity:setOpacity}
+        gaps={showGaps} setGaps={setShowGaps} isolated={!!only} areaError={status.areaError}
+        {...{data,instant,visible,setVisible,importFile,adjusted,range,setRange}} historical={day<end}
         cells={measurements} available={!!(imported||data?.measurements)} hasImport={imported} loading={fileBusy}
         change={changeBlend} clear={()=>{setMeasurements(NONE);setImported(false);setBlend(false);setIssue('')}}
         failure={issue} used={status.used}
@@ -337,7 +338,7 @@ export function App(){
       {panel==='about'&&<About resolution={status.resolution} back={()=>open('layers')}/>}
       {panel==='search'&&<SearchPanel sites={current} center={atlas.current?.getCenter()??FOCUS}
         onPick={p=>{select(p);atlas.current?.go(p.point,p.site?13:12)}}/>}
-      {panel==='point'&&picked&&<PointPanel current={current} threshold={range.low} source={station} live={live} actions={actions}
+      {panel==='point'&&picked&&<PointPanel current={current} threshold={range.low} source={station} historical={day<end} actions={actions}
         pick={{...picked,surface:picked.surface??(!picked.site?atlas.current?.surface(picked.point):undefined)}} sample={sample}/>}
     </Shell>}
   </main>

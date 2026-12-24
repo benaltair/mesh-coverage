@@ -20,6 +20,12 @@ A repeater uses a separate two-ended calculation. It follows the same great-circ
 
 The compressed triangular table in `src/model/links.bin` holds one byte per pair of public endpoints. Position or height changes miss that cache. A browser worker checks those paths only when the list opens. It uses the 50 m grid for individual additions and a roughly 100 m grid for more than 12 uncached paths at once. The on-demand profile keeps the finer grid. The list is a prediction and does not use observer packets.
 
+## Populated areas
+
+The optional gap layer loads a compressed index (about 19 kB) of 537 neighbourhoods. The build samples the [WorldPop 2024 Canada grid](https://hub.worldpop.org/geodata/summary?id=72814) on dry land near developed cells from ESA WorldCover. It looks around BC place names first, then fills in busy areas of larger towns. Each area has at least eight distinct sample positions in a 400 m radius. Minimum estimated populations are 65 at named centres and 300 for additional areas. The index stores positions and names, with no household information.
+
+The prediction worker reads the same field displayed on the map, including the selected date, local previews and any enabled measurement blend. It counts the samples below the lower endpoint plus 10 dB. A strict majority triggers a marker. Samples have equal weight. A percentage describes sampled cells, never the fraction of residents without service. Areas clipped by a tile boundary are skipped until the full set is available. Screen-space spacing keeps the rings away from repeater dots and each other. The index covers part of Canada, so absence of a ring outside it has no meaning.
+
 ## Directory and storage
 
 The scheduled Worker asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for the directory every 15 minutes. It accepts repeater records with plausible coordinates and times and excludes car-marked sites from the estimate. A failed or suspiciously incomplete poll leaves the last usable history in place.
@@ -37,6 +43,8 @@ The scheduled Worker asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for
 The daily archive is independent of the rolling display. It keeps the last successful sample for each day. It omits private trials, imported observations, access details, packet contents, observer identities and rate-limit records. The browser refreshes the directory about every five minutes while visible. Corrections from a successful submission appear immediately for the publisher.
 
 ## Live
+
+Live is a remembered overlay. Only the current day with history playback stopped can connect. Scrubbing into the past, hiding the tab or switching off Live closes the connection. Returning to Today resumes it when selected. The map uses a separate opacity preference for this overlay.
 
 Ridgeline already receives and decodes radio traffic. Each visible Live view opens a same-origin WebSocket to the Worker. The Worker opens one upstream connection to `wss://ridgeline.meshbc.ca/api/live`. No MQTT credentials are sent to browsers. A one-minute backfill is silent. The Worker groups repeated observer reports, strips payloads and sender details, and sends compact activity frames. It does not write live traffic to the database.
 
@@ -71,6 +79,8 @@ python scripts/build_terrain.py --force
 python scripts/build_cover.py
 python scripts/pack_obstacles.py
 python scripts/places.py
+curl --fail --location --output .work/can-pop-2024.tif https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2024/CAN/v1/100m/constrained/can_pop_2024_CN_100m_R2025A_v1.tif
+python scripts/build-gaps.py
 npm run model
 curl --fail --output .work/nodes.json https://ridgeline.meshbc.ca/api/nodes
 node --experimental-strip-types scripts/build-paths.mjs .work/nodes.json

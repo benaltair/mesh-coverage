@@ -40,9 +40,9 @@ export async function unzip(bytes:ArrayBuffer) {
   return decode(new Uint8Array(await new Response(stream).arrayBuffer()))
 }
 
-export function regionFor(bounds:Bounds,z:number,padding=.085):Region {
+export function regionFor(bounds:Bounds,z:number,padding=.085,minPadding=0):Region {
   const [l,t]=merc(bounds[0],bounds[3],z),[r,b]=merc(bounds[2],bounds[1],z)
-  const dx=(r-l)*padding,dy=(b-t)*padding
+  const dx=Math.max(minPadding,(r-l)*padding),dy=Math.max(minPadding,(b-t)*padding)
   const x=Math.max(146*SIZE*2**(z-10),Math.floor(l-dx)),y=Math.max(340*SIZE*2**(z-10),Math.floor(t-dy))
   const w=Math.min(168*SIZE*2**(z-10),Math.ceil(r+dx))-x,h=Math.min(360*SIZE*2**(z-10),Math.ceil(b+dy))-y
   return {x,y,w,h,z}

@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Motion} from '../src/map/motion.ts'
-import {samples,Effects,arrivalOffset} from '../src/live/effects.ts'
+import {samples,Effects,arrivalOffset,instrument} from '../src/live/effects.ts'
 import {Departures,newWave} from '../src/live/flight.ts'
 import type {Site} from '../src/model/geo.ts'
 
@@ -28,6 +28,7 @@ test('all recorded attacks fit their file, start and end silently, and leave hea
 })
 test('bursts advance the performance in order, duck overlapping tails, and never sound a backlog',()=>{
  const p=new Effects(()=>.5)
+ p.history='marimba'
  const hits=[]
  for(let ms=0;ms<6_000;ms++){
    const h=p.hit('relay',ms,-2)
@@ -62,8 +63,9 @@ test('new sites build together on each step with bounded gain at every playback 
     if(hit)heard.push(hit)
   }
   assert.equal(heard.length,count)
-  assert.ok(heard[0].gain<heard.at(-1)!.gain)
-  assert.ok(heard.every(h=>h.name==='retrospect'&&h.gain<=.255))
+  assert.ok(heard[0].gain<heard[1].gain)
+  if(count===4)assert.ok(heard[3].gain<heard[2].gain)
+  assert.ok(heard.every(h=>h.name==='retrospect'&&h.gain<=.049))
   assert.ok(playback.hit('arrival',185/speed,0))
  }
 })
@@ -95,7 +97,7 @@ test('electric admits bursts into one slot and varies contact length without rep
    for(let j=0;j+count<=bag.length;j+=count)assert.equal(new Set(bag.slice(j,j+count)).size,count)
  }
  p.reset()
- assert.equal(p.hit('relay',0,.5)!.name,'rosewood')
+ assert.equal(p.hit('relay',0,.5)!.name,'electric')
 })
 test('departures lead their links, stagger other transmitters, and deduplicate repeated path reports',()=>{
  const sites=Array.from({length:9},(_,i)=>({id:String(i),lon:i,lat:33,first:0,last:9,name:'test'}))
@@ -163,4 +165,11 @@ test('camera and light stay on the same render, trails expire, only transmitting
    for(const [key,d] of old)if(d)Object.defineProperty(globalThis,key,d)
      else Reflect.deleteProperty(globalThis,key)
  }
+})
+
+test('live activity and history honour the same sound selection',()=>{
+ assert.equal(instrument('arrival','electric'),'electric')
+ assert.equal(instrument('relay','electric'),'electric')
+ assert.equal(instrument('arrival','marimba'),'retrospect')
+ assert.equal(instrument('relay','marimba'),'rosewood')
 })
