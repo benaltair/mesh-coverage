@@ -58,6 +58,8 @@ npm run dev
 
 Open the printed local URL with `/coverage/` appended. Development uses local KV and D1 state and Cloudflare’s test widget on localhost. An internet connection supplies Ridgeline and basemap data. `npm run build` generates the Worker types, checks both TypeScript projects and builds the Worker and static assets. Use `npm run check` for subsequent type checks. `npm run test:worker` runs the built Worker and its directory collector with temporary storage and a synthetic directory. It verifies duplicate delivery, recovery after an oversized response and seven successful refreshes. It never calls Ridgeline or publishes an edit.
 
+`npm run check:release` verifies a staged copy when private deployment settings are available. `npm run deploy` repeats that check on the exact copy it uploads.
+
 See the [implementation and deployment guide](docs/architecture.md), [design notes](docs/design.md), and [verification notes](docs/verification.md).
 
 ## Data and acknowledgements

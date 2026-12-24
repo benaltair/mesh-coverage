@@ -1,9 +1,10 @@
-import {readFileSync as read, readdirSync, statSync, existsSync} from 'node:fs'
+import {readFileSync as read, readdirSync, lstatSync, existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const target=JSON.parse(read('private/cloudflare.json','utf8'))
 assert.match(target.accountId,/^[a-f0-9]{32}$/)
 assert.match(target.kvId,/^[a-f0-9]{32}$/)
-const root='.cloudflare/output/v1/workers/default/'
+const build=process.argv[2]??'.cloudflare/output/v1'
+const root=build+'/workers/default/'
 const deploy=JSON.parse(read(root+'worker.config.json','utf8'))
 assert.equal(deploy.name,'cowichan-mesh-coverage')
 assert.deepEqual(deploy.exports,{DirectoryRefresh:{type:'durable-object',storage:'sqlite'}})
@@ -17,7 +18,7 @@ assert.equal(deploy.env.TURNSTILE_SECRET.type,'secret')
 assert.equal(deploy.env.TURNSTILE_HOSTNAMES.value,'mesh.cowichan.org')
 assert.equal(deploy.env.TURNSTILE_SITEKEY.value,target.sitekey)
 assert.equal(deploy.env.MESHMAPPER_KEY,undefined)
-assert.equal(JSON.parse(read('.cloudflare/output/v1/config.json','utf8')).settings.accountId,target.accountId)
+assert.equal(JSON.parse(read(build+'/config.json','utf8')).settings.accountId,target.accountId)
 const code=read(root+'bundle/index.js','utf8')
 assert.ok(!code.includes('1x000000')&&!code.includes('CREATE TABLE'),'Unexpected development-only code')
 assert.ok(code.includes('antenna_height')&&code.includes('turnstile/v0/siteverify'))
@@ -31,7 +32,8 @@ const catalog=JSON.parse(read('src/model/catalog.json','utf8'))
 let files=0,bytes=0
 const assets=new Set()
 for(const key of readdirSync(output,{recursive:true})){
-  const item=statSync(output+key)
+  const item=lstatSync(output+key)
+  assert.ok(!item.isSymbolicLink(),key)
   if(!item.isFile()||key==='.assetsignore')continue
   // Only tolerate a numbered output copy when the deployment excludes
   // it and the matching, canonical source and output files both exist.
@@ -39,7 +41,7 @@ for(const key of readdirSync(output,{recursive:true})){
   if(copy){
     const source=copy[1]+copy[2]
     assert.ok(!existsSync('public/'+key)&&existsSync('public/'+source),key)
-    assert.equal(statSync(output+source).size,item.size,key)
+    assert.equal(lstatSync(output+source).size,item.size,key)
     continue
   }
   files++;bytes+=item.size
@@ -72,6 +74,7 @@ for(let z=4;z<=11;z++){
 }
 assert.match(read(output+'index.html','utf8'),/<title>Predicted mesh coverage<\/title>/)
 const home=read(output+'index.html','utf8')
+for(const [,key] of home.matchAll(/(?:href|src)="\/coverage\/([^"]+)"/g))assert.ok(assets.has(key),key)
 for(const name of ['radio.svg','manifest.webmanifest','icon-180.png']){
   assert.ok(home.includes('href="/coverage/'+name+'"')&&assets.has(name),'Check the '+name+' path')
 }

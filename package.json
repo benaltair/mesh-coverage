@@ -10,7 +10,8 @@
     "test": "node --experimental-strip-types --test checks/*.test.ts",
     "test:worker": "node scripts/check-schedule.mjs",
     "build": "npm run typegen && npm run check && cf build",
-    "deploy": "cf deploy --prebuilt",
+    "check:release": "node scripts/release.mjs",
+    "deploy": "node scripts/release.mjs --publish",
     "model": "sh scripts/compile.sh"
   },
   "dependencies": {
