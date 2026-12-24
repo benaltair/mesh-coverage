@@ -15,6 +15,16 @@ export function regionalZoom(w:number,h:number){
   return clamp(Math.log2(scaleAt(FOCUS[1],0)*size),overviewZoom(w,h),9.2)
 }
 
+// Short portrait screens stack the legend over the timeline. Keep Victoria
+// above them on the first visit only, leaving shared coordinates untouched.
+export function regionalCenter(w:number,h:number,zoom:number):LL{
+  if(w>620||h<=520)return FOCUS
+  const [x,y]=merc(...FOCUS,zoom)
+  const south=merc(-123.365,48.428,zoom)[1]
+  const shift=clamp(south-y+205-h/2,0,h*.13)
+  return shift?degrees(x,y+shift,zoom):FOCUS
+}
+
 // At the widest zoom centre the entire dataset. Gradually allow free
 // panning as the user zooms in, while keeping the centre on the model.
 export function limitCenter(center:LL,zoom:number,min:number):LL{

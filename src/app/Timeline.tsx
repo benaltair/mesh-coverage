@@ -33,7 +33,7 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summa
     return ()=>clearTimeout(handle)
   },[playing,day,end,step,setPlaying,setDay,settings.speed,settings.full,start])
   function jump(value:number){setPlaying(false);setDay(value)}
-  return <section className={'surface timeline history-player'+(playing||settings.full||liveOn?' extended':'')+(liveOn?' with-live':'')} aria-label="Coverage history">
+  return <section className={'surface timeline history-player'+(settings.expanded?' extended':'')+(playing||settings.full||liveOn?' has-extras':'')+(liveOn?' with-live':'')} aria-label="Coverage history">
     <Start on={playing} disabled={start>=end}
       toggle={()=>{if(!playing&&today)setDay(start);setPlaying(!playing)}}/>
     <div className="rail">
@@ -41,14 +41,15 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summa
       <input type="range" min={start} max={end} value={day} aria-label="Coverage date"
         aria-valuetext={selected} step="1" onChange={e=>jump(Number(e.currentTarget.value))}/>
       <div className={'months'+(ticks.length>7?' long':'')} aria-hidden>
-        {ticks.map(({pos,label},i)=><span key={i} style={{left:pos+'%'}} data-tick={i}
+        {ticks.map(({pos,label},i)=><span key={i} style={{left:pos+'%'}} data-tick={i} data-narrow={i===Math.floor(ticks.length/4)||i===Math.floor(ticks.length*.75)?'':undefined}
           className={(i%Math.ceil(ticks.length/8)?'skip ':'')+(i%Math.ceil(ticks.length/4)?'compact-hide':'')}>{label}</span>)}
       </div>
     </div>
     <div className="datestamp">
       {summary?<div className="relay-counts" title={summary.packets+' packets · '+summary.relays+' relays in the last minute'}>
-        <b><i className={summary.status==='Live'?'on':''}/>{summary.status==='Live'?'Today':summary.status}</b>
-        <span>{summary.packets} {summary.packets===1?'pkt':'pkts'} · {summary.relays} {summary.relays===1?'relay':'relays'}</span>
+        <b><i className={summary.status==='Live'?'on':''}/>Today</b>
+        {summary.status==='Live'?<span><span className="packet-count">{summary.packets} {summary.packets===1?'pkt':'pkts'} · </span>{summary.relays} {summary.relays===1?'relay':'relays'}</span>:
+          <span>{summary.status==='Reconnecting'?'Retrying':summary.status}</span>}
       </div>:today?<div><b>Today</b><span>{selected}</span></div>:
        <button className="return" onClick={()=>jump(end)} title="Jump forward to today" aria-label="Jump forward to today">
          <b>{outputDate(day,{month:'short',day:'numeric',...(new Date(day*DAY).getUTCFullYear()!==new Date(end*DAY).getUTCFullYear()?{year:'2-digit'}:{})})}</b>

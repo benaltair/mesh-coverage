@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readView,viewHash,limitCenter,overviewZoom,regionalZoom} from '../src/map/camera.ts'
+import {readView,viewHash,limitCenter,overviewZoom,regionalCenter,regionalZoom} from '../src/map/camera.ts'
 import {merc,EXTENT,FOCUS} from '../src/model/geo.ts'
 
 test('map links round trip without a server query and reject invalid centres',()=>{
@@ -25,3 +25,16 @@ for(const [w,h] of [[320,568],[390,844],[768,1050],[1366,768],[1536,960],[1920,1
   }
  })
 }
+
+test('the small portrait overview keeps both ends of the Strait clear of the controls',()=>{
+ for(const [w,h] of [[320,568],[375,640],[390,844],[430,932]]){
+   const z=regionalZoom(w,h)
+   const origin=merc(...regionalCenter(w,h,z),z)[1]
+   const y=(lon:number,lat:number)=>merc(lon,lat,z)[1]-origin+h/2
+   assert.ok(y(-123.365,48.428)<h-190)
+   assert.ok(y(-123.94,49.16)>78)
+   assert.ok(y(-123.12,49.28)>64)
+ }
+ assert.deepEqual(regionalCenter(1536,1024,8),FOCUS)
+ assert.deepEqual(regionalCenter(390,844,regionalZoom(390,844)),FOCUS)
+})

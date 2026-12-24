@@ -48,6 +48,14 @@ export function App(){
   const [scale,setScale]=useState({metres:5000,width:95})
   const [status,setStatus]=useState(init)
   const [playing,setPlaying]=useState(false)
+  const [expanded,setExpanded]=useState(false)
+  // Only deliberate transport actions open the second row. The map can
+  // reclaim that space without changing whether Live or history is running.
+  useLayoutEffect(()=>setExpanded(playing),[playing])
+  useLayoutEffect(()=>setExpanded(presentation.full),[presentation.full])
+  const compact=({target}:{target:EventTarget|null})=>{
+    if(expanded&&target instanceof Element&&target.closest('#map,.tools,.mode,.plaque,.legend'))setExpanded(false)
+  }
   const [manual,setManual]=useState<number|null>(null)
   const [pick,setPick]=useState<Pick|null>(null)
   const [sample,setSample]=useState<Sample|null>(null)
@@ -70,7 +78,7 @@ export function App(){
   const sound=useSound(saved.audible,historySound,live)
   const playback:Playback={
     speed,cycle:()=>setSpeed(v=>v===1?2:v===2?.5:1),audible:sound.audible,toggleSound:sound.toggle,
-    full:presentation.full,toggleFull:presentation.toggle
+    full:presentation.full,toggleFull:presentation.toggle,expanded,expand:()=>setExpanded(true)
   }
   useEffect(()=>{
     const save=()=>remember({history:historySound,speed,audible:sound.audible,opacity,visible,range,live:liveOn,gaps:showGaps,liveOpacity})
@@ -306,7 +314,7 @@ export function App(){
     (status.mapError?'Some basemap features could not load.':'')
   return <main className={'app'+(panel?' is-open':'')+(live?' live':'')+(presentation.full?' presenting':'')+(placing?' placing':'')+(editingSite?' refining':'')+(presentation.hidden?' hushed':'')} data-ready={status.resolution>0?'true':'false'}
     data-grid={status.resolution} data-busy={status.busy} data-count={current.length}
-    aria-label="Mesh coverage">
+    aria-label="Mesh coverage" onPointerDownCapture={compact} onWheelCapture={compact} onKeyDownCapture={compact} onClickCapture={compact}>
     <div ref={mapEl} id="map" />
     <Plaque thanks={notice===THANKS?THANKS:''} live={live} liveOn={liveOn} toggleLive={toggleLive} title={title} expanded={panel==='layers'} open={()=>open('layers')} loading={!error&&!failure&&(status.busy||pending)}/>
     <MapButtons panel={panel} open={open} zoom={n=>atlas.current?.zoom(n)} locate={locate} locating={locating}/>

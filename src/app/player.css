@@ -24,6 +24,7 @@ header{display:flex;align-items:center;gap:10px}
 .transport .rate{font-weight:570;font-size:14px;letter-spacing:-.03em;width:41px;font-variant-numeric:tabular-nums}
 .transport svg{width:18px;height:18px;stroke-width:1.9}
 .transport .screen svg{width:17px}
+.transport .more-playback{display:none}
 .sound[aria-pressed=true] svg{color:#ffe498}
 .presenting :is(header,.tools,.timeline,.key-stack,.single),.presentation-caption{transition:opacity .45s ease}
 .presentation-caption{position:absolute;bottom:var(--bottom);left:var(--edge);color:white;display:flex;align-items:baseline;
@@ -57,8 +58,14 @@ header{display:flex;align-items:center;gap:10px}
 }
 @media(max-width:620px) and (min-height:521px) {
  /* Keep Play and Full Screen under the user's thumbs as the track lifts. */
- .app{--lift:.23s cubic-bezier(.22,.78,.21,1);--stamp:151px}
+ .app{--lift:.23s cubic-bezier(.22,.78,.21,1);--stamp:161px}
  .app:has(.history-player.extended){--bar:108px}
+ .history-player.has-extras:not(.extended) .transport{width:82px}
+ .history-player.has-extras:not(.extended) .more-playback{display:flex;width:40px;color:var(--muted)}
+ .history-player:not(.extended) .relay-counts .packet-count{display:none}
+ .history-player:not(.extended) .relay-counts b{font-size:13px}
+ .history-player.has-extras:not(.extended) .datestamp>*{min-width:62px}
+ .history-player.has-extras:not(.extended) .return b{font-size:14px}
  .app :is(.key-stack,.credits,.panel.point){transition:bottom var(--lift),opacity .42s ease}
  .app .history-player{display:block;padding:0;transition:height var(--lift),opacity .42s ease}
  .history-player .play{position:absolute;left:12px;bottom:14px;transition:bottom var(--lift),background-color .16s}
@@ -105,7 +112,10 @@ header{display:flex;align-items:center;gap:10px}
  .mode svg{display:none}
  .transport{border:none;padding-left:0}
  .transport button{width:32px}
- .app{--stamp:131px}
+ .app{--stamp:144px}
+ .history-player:not(.extended) .relay-counts b{font-size:12px;gap:4px}
+ .history-player.has-extras:not(.extended) .transport{width:70px;right:5px}
+ .history-player.has-extras:not(.extended) .more-playback{width:36px}
  .history-player:not(.extended) .datestamp>div,.history-player:not(.extended) .datestamp button{min-width:61px}
  .history-player:not(.extended) .months span:nth-child(3){display:none}
 }
@@ -116,6 +126,18 @@ header{display:flex;align-items:center;gap:10px}
 }
 @media(max-height:520px) and (max-width:690px){
  .history-player:not(.extended) .transport :is(.sound,.rate){display:none}
+ .history-player.has-extras:not(.extended) .more-playback{display:flex}
+ .history-player .relay-counts .packet-count{display:none}
+ .with-live .datestamp>*{min-width:74px}
+}
+.history-player .rail{container:rail / inline-size}
+@container rail (max-width:110px){
+ .history-player .months span{display:none}
+ .history-player .months span[data-narrow]{display:block}
+}
+@container rail (max-width:72px){
+ .months{display:none}
+ .track,.rail input{top:50%}
 }
 @media(prefers-reduced-motion:reduce){.hushed .presentation-caption{transition:none}}
 .app:fullscreen{width:100%;height:100%;background:#061e2b}

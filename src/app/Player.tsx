@@ -1,8 +1,9 @@
-import {Maximize,Minimize,Pause,Play,Volume2,VolumeX} from 'lucide-react'
+import {Ellipsis,Maximize,Minimize,Pause,Play,Volume2,VolumeX} from 'lucide-react'
 export interface Playback {
   speed:number;cycle:()=>void
   audible:boolean;toggleSound:()=>void
   full:boolean;toggleFull:()=>void
+  expanded:boolean;expand:()=>void
 }
 export function Start({on,toggle,disabled=false}:{on:boolean;toggle:()=>void;disabled?:boolean}){
   const label=on?'Pause history':'Play history'
@@ -20,6 +21,8 @@ export function Player({settings,live=false}:{settings:Playback;live?:boolean}){
     <button className="sound" aria-label={sound} title={sound} aria-pressed={audible} onClick={toggleSound}>
       {audible?<Volume2/>:<VolumeX/>}
     </button>
+    <button className="more-playback" aria-label="Show speed and sound controls" title="Show speed and sound controls"
+      onClick={settings.expand}><Ellipsis/></button>
     <button className="screen" aria-label={screen} title={screen} aria-pressed={full} onClick={toggleFull}>
       {full?<Minimize/>:<Maximize/>}
     </button>

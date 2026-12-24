@@ -4,8 +4,8 @@ import { style } from './style'
 import { spread,type Neighbourhood } from '../model/gaps'
 import { MAX_SHIFT } from '../model/antenna'
 import { corners } from '../model/field'
-import { regionalZoom,overviewZoom,limitCenter,readView,viewHash,MAX_ZOOM } from './camera'
-import { FOCUS, type LL, type Site, present, scaleAt } from '../model/geo'
+import { regionalCenter,regionalZoom,overviewZoom,limitCenter,readView,viewHash,MAX_ZOOM } from './camera'
+import { type LL, type Site, present, scaleAt } from '../model/geo'
 import type { Inbound, Outbound, Options, Sample } from '../model/protocol'
 import type { Observation } from '../model/observations'
 
@@ -46,7 +46,7 @@ export class Atlas {
     const initial=readView(location.hash)
     const zoom=Math.max(minZoom,initial?.zoom??regionalZoom(w,h))
     const map=this.map=new Map({
-      container:el,style:style(mobile),center:limitCenter(initial?.center??FOCUS,zoom,minZoom),zoom,
+      container:el,style:style(mobile),center:limitCenter(initial?.center??regionalCenter(w,h,zoom),zoom,minZoom),zoom,
       minZoom,maxZoom:MAX_ZOOM,
       transformCameraUpdate:tr=>({center:new LngLat(...limitCenter(tr.center.toArray(),tr.zoom,overviewZoom(el.clientWidth,el.clientHeight)))}),
        attributionControl:false,renderWorldCopies:false,
