@@ -1,0 +1,32 @@
+{
+  "name": "cowichan-mesh-coverage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typegen": "cf workers types",
+    "check": "tsc --noEmit && tsc -p edge/tsconfig.json",
+    "test": "node --experimental-strip-types --test checks/*.test.ts",
+    "build": "npm run typegen && npm run check && cf build",
+    "deploy": "cf deploy --prebuilt",
+    "model": "sh scripts/compile.sh"
+  },
+  "dependencies": {
+    "lucide-react": "1.96.0",
+    "maplibre-gl": "5.24.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "cf": "1.4.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}

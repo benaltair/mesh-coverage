@@ -1,0 +1,16 @@
+affine==3.0.1
+attrs==26.1.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+click-plugins==1.1.1.2
+cligj==0.7.2
+idna==3.22
+numpy==2.4.6
+pillow==12.3.0
+pyparsing==3.3.4
+rasterio==1.4.4
+requests==2.34.2
+scipy==1.17.1
+urllib3==2.8.1
+ziglang==0.14.1

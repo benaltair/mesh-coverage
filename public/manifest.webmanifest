@@ -1,0 +1,15 @@
+{
+  "name": "Mesh Coverage",
+  "short_name": "Mesh Coverage",
+  "id": "/coverage",
+  "start_url": "/coverage",
+  "scope": "/coverage",
+  "display_override": ["fullscreen", "standalone"],
+  "display": "standalone",
+  "background_color": "#061e2b",
+  "theme_color": "#081822",
+  "icons": [
+    { "src": "/coverage/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/coverage/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

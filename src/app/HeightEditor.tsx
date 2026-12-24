@@ -1,0 +1,198 @@
+import {useEffect,useState} from 'react'
+import {Pencil,RotateCcw,Eye,EyeOff,Plus,Trash2,ChevronRight,RadioTower,Move,Locate,MapPin,ArrowUp} from 'lucide-react'
+import {differs,LOWER_HEIGHT,SLIDER_HEIGHT,UPPER_HEIGHT,adjustmentValid,values,samePin,stories,reported,shift,hour,type Published} from '../model/antenna'
+import {TX,distance,type LL,type Site} from '../model/geo'
+import {toSite,type Trial} from '../model/planning'
+import {VerifiedAction} from './VerifiedAction'
+import type {Planning} from './usePlans'
+import type {Sample} from '../model/protocol'
+
+export interface Editing {
+  plans:Planning
+  editKey?:string
+  canEdit:boolean
+  apply:(row:Published)=>void
+  begin:(site:Site)=>void
+  selectTrial:(t:Trial)=>void
+  end:()=>void
+  focus:(s:Site)=>void
+  toggle:(id:string|null)=>void
+  only:string|null
+  add:(point?:LL)=>void
+}
+const coordinates=([x,y]:LL)=>y.toFixed(5)+'° N, '+(-x).toFixed(5)+'° W'
+interface HeightProps {
+  value:number
+  onChange:(v:number)=>void
+  onInvalid:(v:boolean)=>void
+  reset?:()=>void
+}
+function HeightField({value,onChange,onInvalid,reset}:HeightProps){
+  const [draft,setDraft]=useState<string|null>(null)
+  const n=stories(value)
+  const invalid=draft!==null&&!adjustmentValid(Number(draft))
+  const over=value>SLIDER_HEIGHT
+  function type(text:string){
+    const v=Number(text)
+    const valid=adjustmentValid(v)
+    setDraft(text);onInvalid(!valid)
+    if(valid)onChange(v)
+  }
+  function clear(){setDraft(null);onInvalid(false)}
+  return <div className="height-field">
+    <label htmlFor="height-value">
+      <span className="height-caption">Antenna above ground
+        <strong id="height-scale">{invalid?'Enter 1–100 m':'≈ '+n+(n===1?' storey':' storeys')}</strong>
+      </span>
+      <span><input id="height-value" aria-label="Antenna height in metres" type="number"
+        min={LOWER_HEIGHT} max={UPPER_HEIGHT} step={1} inputMode="numeric" value={draft??value}
+        onFocus={e=>e.currentTarget.select()} aria-invalid={invalid} aria-describedby="height-scale height-hint"
+        onChange={e=>type(e.target.value)} onBlur={()=>{if(!invalid)clear()}}
+        onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.stopPropagation();clear()}}}/> m</span>
+    </label>
+    <div id="height-hint" className="height-scale">
+      <span>{LOWER_HEIGHT}–{SLIDER_HEIGHT} m slider</span><span>Type up to {UPPER_HEIGHT} m</span>
+    </div>
+    <input type="range" aria-label="Preview antenna height" min={LOWER_HEIGHT} max={SLIDER_HEIGHT} step={1}
+      value={Math.min(value,SLIDER_HEIGHT)} aria-describedby="height-scale"
+      aria-valuetext={over?'At slider limit. Typed height '+value+' metres':value+' metres'}
+      onChange={e=>{clear();onChange(e.currentTarget.valueAsNumber)}}/>
+    {reset&&<button className="restore" onClick={()=>{clear();reset()}}><RotateCcw size={13}/>Use assumed 4 m</button>}
+  </div>
+}
+
+export function AntennaRow({site,actions}:{site:Site;actions:Editing}){
+  const {canEdit,begin}=actions
+  return <>
+    <div className="row antenna-row">
+      <span>Antenna</span>
+      <strong>{site.height??TX} m above ground<small>{site.height?'Community reported':'Assumed'}</small></strong>
+    </div>
+    {site.reported&&<p className="note">Community reported location · {Math.round(distance(site.reported,[site.lon,site.lat]))} m from Ridgeline</p>}
+    {canEdit&&<button className="edit-location" onClick={()=>begin(site)}><Pencil size={15}/>Refine height &amp; location <ChevronRight size={16}/></button>}
+  </>
+}
+
+function MyLastEdit({site,actions}:{site:Site;actions:Editing}){
+  const {plans,editKey,apply}=actions
+  const undo=plans.receipts[site.id],version=site.heightVersion??0
+  const [now,setNow]=useState(Date.now)
+  useEffect(()=>{
+    if(!undo||now>=version+hour)return
+    const timer=setTimeout(()=>setNow(Date.now()),Math.max(50,version+hour-now+20))
+    return ()=>clearTimeout(timer)
+  },[undo,version,now])
+  if(!editKey||!undo||undo.version!==version||now>=version+hour)return null
+  return <details className="my-change">
+    <summary>Undo my last edit</summary>
+    <p className="note">This restores the previous public height and position for everyone.</p>
+    <VerifiedAction key={version} site={site} editKey={editKey} edit={{metres:null,pin:null}} undo={undo.key}
+      done={apply} secondary label="Restore previous settings"/>
+  </details>
+}
+
+const directions=[['west',-2,0],['north',0,2],['south',0,-2],['east',2,0]] as const
+function Position({site,actions}:{site:Site;actions:Editing}){
+  const {plans,focus}=actions
+  const draft=plans.draft!
+  const origin=reported(draft.site)
+  const point:LL=[site.lon,site.lat]
+  const offset=Math.round(distance(origin,point))
+  return <div className="editor position-editor">
+    <div className="pin-readout">
+      <button className="pin-address" onClick={()=>focus(site)} title="Show the 50 m area"><Locate size={16}/>{coordinates(point)}</button>
+      <b>{offset} / 50 m</b>
+    </div>
+    <p className="note">Drag or tap in the circle. Arrows move 2 m.</p>
+    <div className="nudge" role="group" aria-label="Fine tune position">
+      {directions.map(([direction,east,north])=><button key={direction} className={direction} aria-label={'Move 2 metres '+direction}
+        onClick={()=>plans.move(site.id,shift(point,east,north))}><ArrowUp size={17}/></button>)}
+      <button className="reset-location" disabled={!draft.edit.pin} onClick={()=>plans.change({...draft.edit,pin:null})}>Reset pin</button>
+    </div>
+    <div className="height-actions">
+      <button className="secondary" onClick={()=>plans.position('cancel')}>Cancel</button>
+      <button className="primary" onClick={()=>plans.position('keep')}>Use in preview</button>
+    </div>
+  </div>
+}
+
+export function Editor({site,actions,sample}:{site:Site;actions:Editing;sample:Sample|null}){
+  const {plans,editKey,apply,focus,only,toggle,end}=actions
+  const {draft}=plans
+  const [confirmed,check]=useState(false)
+  const [remove,askRemove]=useState(false)
+  const [invalid,setInvalid]=useState(false)
+  const local=!!site.local
+  const p:LL=[site.lon,site.lat]
+  const h=site.height??TX
+  const ground=sample&&sample.point[0]===site.lon&&sample.point[1]===site.lat?sample.elevation:null
+  if(local)return <div className="editor">
+    <div className="preview-state"><i/>Preview · {plans.temporary?'this tab only':'only on this device'}</div>
+    <button className="pin-address" onClick={()=>focus(site)}><Locate size={15}/>{coordinates(p)}</button>
+    <HeightField value={h} onInvalid={setInvalid} onChange={metres=>plans.modify(site.id,{metres})}/>
+    <p className="note">Drag the yellow pin to move it. {ground!==null?'Ground elevation is '+ground+' m. ':''}This pin stays private.</p>
+    <button className="secondary editor-only" onClick={()=>toggle(only===site.id?null:site.id)}><RadioTower size={15}/>{only===site.id?'Show all repeaters':'Show only this repeater'}</button>
+    <div className="height-actions">
+      <button className="secondary trash" aria-label={remove?'Confirm removal':'Remove preview'} onClick={()=>{
+        if(!remove){askRemove(true);return}
+        plans.remove(site.id);end()
+      }}><Trash2 size={16}/>{remove?'Remove?':''}</button>
+      <button className="secondary" onClick={()=>{plans.modify(site.id,{on:false});end()}}><EyeOff size={16}/>Hide</button>
+      <button className="primary" disabled={invalid} onClick={end}>Done</button>
+    </div>
+  </div>
+  if(!draft)return null
+  const {site:original,edit,review}=draft
+  const before=values(original)
+  const locationChange=!samePin(before.pin,edit.pin)
+  const heightChange=before.metres!==edit.metres
+  const offset=distance(reported(original),p)
+  const changeHeight=(metres:number|null)=>plans.change({...edit,metres})
+  if(draft.position)return <Position site={site} actions={actions}/>
+  if(review)return <div className="editor">
+    <h3>Publish to the regional map?</h3>
+    <p>Everyone will see the change and its effect on coverage. Corrections are labelled “Community reported”.</p>
+    {heightChange&&<div className="row review-row"><span>Antenna</span><strong>{before.metres??TX} m → {h} m{edit.metres===null?' (assumed)':''}</strong></div>}
+    {locationChange&&<>
+      <div className="row review-row"><span>Public pin</span><strong>{coordinates(p)}{!edit.pin&&<small>Ridgeline position</small>}</strong></div>
+      <label className="approval"><input type="checkbox" checked={confirmed} onChange={e=>check(e.target.checked)}/>I have permission to make this location public.</label>
+    </>}
+    <p className="note">Five edits per connection per hour. Reopen Refine to undo within an hour if yours is still the latest edit.</p>
+    <VerifiedAction site={original} editKey={editKey} edit={edit} disabled={locationChange&&!confirmed} confirmed={confirmed} done={apply}
+      label={locationChange?(heightChange?'Publish height & location':'Publish location'):'Publish antenna height'}/>
+    <button className="back-edit" onClick={()=>{check(false);plans.review(false)}}>Back to preview</button>
+  </div>
+  return <div className="editor">
+    <div className="preview-state"><i/>Private preview<span>{ground!==null?ground+' m ground':''}</span></div>
+    <HeightField value={h} onInvalid={setInvalid} onChange={changeHeight} reset={edit.metres!==null?()=>changeHeight(null):undefined}/>
+    <button className="refine-pin" disabled={invalid} onClick={()=>plans.position('start')}>
+      <Move size={16}/>Refine location
+      <span>{offset>.1?Math.round(offset)+' m offset':'Up to 50 m'}</span><ChevronRight size={16}/>
+    </button>
+    <p className="note">{locationChange?'Position updated in preview. Small moves may share one terrain cell.':'Only you see changes until you publish.'}</p>
+    <div className="height-actions">
+      <button className="secondary" onClick={()=>plans.stop()}>Cancel</button>
+      <button className="primary" disabled={invalid||!editKey||!differs(edit,before)} onClick={()=>plans.review(true)}>Review changes</button>
+    </div>
+    {!differs(edit,before)&&<MyLastEdit site={original} actions={actions}/>}
+    {!editKey&&<p className="note">Publishing is currently unavailable.</p>}
+  </div>
+}
+
+export function TestList({actions}:{actions:Editing}){
+  const {plans,selectTrial,add}=actions
+  const {items,enabled}=plans.plans
+  return <div className="test-list">
+    <p>Place a repeater to see how it would change coverage. Drag its yellow pin or adjust its antenna height.</p>
+    <p className="note">{plans.temporary?'Storage is off. Pins last until you close or reload this tab.':'Saved only on this device.'} Previews stay out of Live, playback and shared links.</p>
+    <button className="primary" onClick={()=>add()}><Plus size={16}/>Place a repeater</button>
+    {!!items.length&&<>
+      <button className="row switch test-all" role="switch" aria-checked={enabled} onClick={()=>plans.show(!enabled)}><span>Show previews</span><i/></button>
+      {items.map(t=><div className="trial" key={t.id}>
+        <button className="trial-open" onClick={()=>selectTrial(t)}><MapPin size={17}/><span>{toSite(t).name} · {t.metres} m<small>{coordinates(t.point)}</small></span></button>
+        <button className="icon" title={t.on?'Hide':'Show'} aria-label={(t.on?'Hide ':'Show ')+toSite(t).name}
+          onClick={()=>plans.modify(t.id,{on:!t.on})}>{t.on?<Eye size={16}/>:<EyeOff size={16}/>}</button>
+      </div>)}
+    </>}
+  </div>
+}
