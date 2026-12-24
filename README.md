@@ -60,6 +60,8 @@ Open the printed local URL with `/coverage/` appended. Development uses local KV
 
 `npm run check:release` verifies a staged copy when private deployment settings are available. `npm run deploy` repeats that check on the exact copy it uploads.
 
+Community reports have a private revision history and tiered recovery copies. See [reviewing edits and rolling back abuse](docs/recovery.md) for the operator commands.
+
 See the [implementation and deployment guide](docs/architecture.md), [design notes](docs/design.md), and [verification notes](docs/verification.md).
 
 ## Data and acknowledgements

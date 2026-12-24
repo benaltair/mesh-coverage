@@ -1,3 +1,4 @@
+import {historyTtl} from './backup.ts'
 import {LOCATION_CHANGE} from '../src/model/antenna.ts'
 import {DAY, EXPIRY, dayOf, distance, endOf, type Site, type Snapshot} from '../src/model/geo.ts'
 import {acquire, directory, TTL, type Get, type Store} from './ridgeline.ts'
@@ -94,7 +95,7 @@ export async function collect(store:Store,now:number,get:Get=fetch){
   if(old&&dayOf(old.time)===dayOf(now)&&now-old.time<CHECKPOINT-30_000&&unchanged(old,fresh,now))return old
   const next={time:now,sites:[...fresh.values()]}
   if(old&&dayOf(old.time)!==dayOf(now))
-    await store.put('history-backup:'+dayOf(old.time),JSON.stringify(old),{expirationTtl:14*86400})
+    await store.put('history-backup:'+dayOf(old.time),JSON.stringify(old),{expirationTtl:historyTtl(dayOf(old.time))})
   const result={...extend(old,next),collectedAt:now}
   await store.put(ARCHIVE,JSON.stringify(result))
   return result

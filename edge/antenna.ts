@@ -8,6 +8,8 @@ import schema from '../migrations/0001_antennas.sql?raw'
 import planning from '../migrations/0002_planning.sql?raw'
 import heights from '../migrations/0003_height.sql?raw'
 import archive from '../migrations/0004_archive.sql?raw'
+import revisions from '../migrations/0005_revisions.sql?raw'
+import {revisionStatements} from './revision-sql.ts'
 import {mergeCorrections,saveHeight,logPublication,saveParams,undoChange,publicFields,publicRow,type Stored} from './antenna-store.ts'
 
 function reply(body:unknown,status=200){
@@ -35,6 +37,8 @@ async function initLocal(db:D1Database){
   if(!hasHeight)await db.exec(heights.replace(/^--.*$/gm,'').trim())
   const hasArchive=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='coverage_days'").first()
   if(!hasArchive)await db.exec(archive.replace(/^--.*$/gm,'').trim())
+  const hasRevisions=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='antenna_revisions'").first()
+  if(!hasRevisions)await db.batch(revisionStatements(revisions).map(sql=>db.prepare(sql)))
 }
 export async function withHeights(directory:Snapshot,env:Env,hostname:string):Promise<Snapshot>{
   try{
@@ -112,7 +116,7 @@ export async function submitHeight(request:Request,env:Env){
         return reject('The original position has changed. Check the latest site details.',409)
       const result=await db.prepare(undoChange).bind(prior.metres,prior.pin?JSON.stringify(prior.pin):null,
         site.lon,site.lat,now,station,version,raw.receipt,now-hour).run()
-      if(result.meta.changes!==1)return reject('This edit is no longer current.',409)
+      if(result.meta.changes<1)return reject('This edit is no longer current.',409)
       return reply({...row,metres:prior.metres,pin:prior.pin})
     }
     if(!pinValid(pin,[site.lon,site.lat]))return reject('Keep the pin within 150 m of the current reported position.')
@@ -130,7 +134,8 @@ export async function submitHeight(request:Request,env:Env){
       db.prepare(saveHeight).bind(...saveParams(row,version,proof,JSON.stringify(before),actor)),
       db.prepare(logPublication).bind(actor,station,proof)
     ])
-    if(change.meta.changes!==1){
+    // D1 can count the journal trigger too. A stale or blocked write changes zero rows.
+    if(change.meta.changes<1){
       const count=await db.prepare('SELECT COUNT(*) AS n FROM publication WHERE actor=? AND published>?')
         .bind(actor,now-hour).first<number>('n')
       if((count??0)>=hourLimit)return reject('Five edits published from this connection in the last hour. You can still preview or undo.',429)

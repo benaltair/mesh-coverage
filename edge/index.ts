@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { withHeights,submitHeight,archiveInputs,archiveDay } from './antenna.ts'
+import { backupReports,type Checkpoint } from './backup.ts'
 import { live } from './live.ts'
 import { regional } from './meshmapper.ts'
 import { collect, readMap } from './history.ts'
@@ -31,8 +32,12 @@ export class DirectoryRefresh extends DurableObject<Env> {
     const [history,inputs]=await Promise.allSettled([
       collect(this.env.CACHE,now),archiveInputs(this.env,now)
     ])
-    if(history.status==='rejected')throw history.reason
     if(inputs.status==='rejected')throw inputs.reason
+    // A Ridgeline outage must not prevent backups of community changes.
+    const {kv}=this.ctx.storage
+    const checkpoint=await backupReports(this.env.CACHE,inputs.value.rows,now,kv.get<Checkpoint>('community-v1'))
+    if(checkpoint)kv.put('community-v1',checkpoint)
+    if(history.status==='rejected')throw history.reason
     await archiveDay(this.env.HEIGHTS,history.value,now,inputs.value)
     console.log(JSON.stringify({event:'directory_refresh',count:history.value.sites.length,time:history.value.time}))
   }

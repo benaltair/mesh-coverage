@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {publicFields,saveHeight,mergeCorrections,logPublication,saveParams,publicRow,undoChange} from '../edge/antenna-store.ts'
+import {revisionStatements} from '../edge/revision-sql.ts'
 import {writeDay,dailySites,needsSnapshot} from '../edge/days.ts'
 import {makeTrial,toSite,readPlans} from '../src/model/planning.ts'
 import {accepts} from '../edge/siteverify.ts'
@@ -87,9 +88,14 @@ test('a verified location and an undo cannot be substituted for another kind of 
  assert.deepEqual(row.pin,pin)
  assert.ok(!JSON.stringify(row).includes('private'))
 })
-function storage(){
+function migrateRevisions(db:DatabaseSync){
+ const sql=readFileSync('migrations/0005_revisions.sql','utf8')
+ for(const stmt of revisionStatements(sql))db.prepare(stmt).run()
+}
+function storage(revisions=true){
  const db=new DatabaseSync(':memory:')
  for(const file of ['0001_antennas.sql','0002_planning.sql','0003_height.sql','0004_archive.sql'])db.exec(readFileSync('migrations/'+file,'utf8'))
+ if(revisions)migrateRevisions(db)
  const save=db.prepare(saveHeight),log=db.prepare(logPublication),undo=db.prepare(undoChange)
  let serial=0
  function change(station:string,h:number|null,ts:number,last:number,actor='one'){
@@ -106,6 +112,55 @@ function storage(){
  return {db,change,reverse}
 }
 const t=DAY*101+10*3600_000
+test('the revision baseline preserves legacy height and pin once, excluding credentials and cleanup',()=>{
+ const {db,change}=storage(false)
+ const pin=JSON.stringify([-123.6001,48.7])
+ db.prepare('INSERT INTO antennas(station,metres,lon,lat,changed,day,edits,pin,receipt,prior) VALUES(?,?,?,?,?,?,?,?,?,?)')
+   .run(site.id,25,c.lon,c.lat,t,101,1,pin,'temporary','private')
+ migrateRevisions(db)
+ assert.deepEqual({...db.prepare('SELECT * FROM antenna_revisions').get()},
+   {id:1,station:site.id,metres:25,lon:c.lon,lat:c.lat,changed:t,pin,kind:'baseline'})
+ assert.equal(db.prepare('SELECT receipt FROM antennas').get()?.receipt,'temporary')
+ db.exec('UPDATE antennas SET receipt=NULL,prior=NULL')
+ db.exec('UPDATE antennas SET metres=metres,pin=pin')
+ assert.equal(change(site.id,54,t+1,t-1),0)
+ assert.equal(change(site.id,54,t+2,t),1)
+ migrateRevisions(db)
+ const rows=db.prepare('SELECT * FROM antenna_revisions ORDER BY id').all()
+ assert.equal(rows.length,2)
+ assert.deepEqual({...rows[1]},{id:2,station:site.id,metres:54,lon:c.lon,lat:c.lat,changed:t+2,pin:null,kind:'publish'})
+ db.close()
+})
+test('same-day changes, undo, restore and deletion are distinct atomic public revisions',()=>{
+ const {db,change,reverse}=storage()
+ assert.equal(change(site.id,40,t,0),1)
+ assert.equal(reverse('attempt1',t+1,t),1)
+ assert.equal(reverse('attempt1',t+2,t+1),0)
+ assert.equal(change(site.id,80,t+3,t+1),1)
+ const pin=JSON.stringify([-123.5999,48.7])
+ const restore=db.prepare(`INSERT INTO antennas(station,height_m,lon,lat,changed,day,edits,pin,prior)
+   VALUES(?,30,?,?,?,101,1,?,'restore') ON CONFLICT(station) DO UPDATE SET
+   height_m=excluded.height_m,pin=excluded.pin,changed=excluded.changed,prior='restore',receipt=NULL`)
+ const verifyRestore=()=>{
+   assert.deepEqual({...db.prepare('SELECT pin,receipt,prior FROM antennas').get()},{pin,receipt:null,prior:null})
+ }
+ restore.run(site.id,c.lon,c.lat,t+4,pin)
+ verifyRestore()
+ db.exec('DELETE FROM antennas')
+ const next=Date.now()+100
+ restore.run(site.id,c.lon,c.lat,next,pin)
+ verifyRestore()
+ const rows=db.prepare('SELECT * FROM antenna_revisions ORDER BY id').all()
+ assert.deepEqual(rows.map(r=>[r.kind,r.metres,r.pin]),[
+   ['publish',40,null],['undo',null,null],['publish',80,null],['restore',30,pin],['delete',null,null],['restore',30,pin]
+ ])
+ assert.ok(Number(rows[4].changed)>t+4)
+ // A failed journal write must roll back the corresponding report.
+ db.exec("CREATE TRIGGER refuse_insert BEFORE INSERT ON antenna_revisions BEGIN SELECT RAISE(ABORT,'full'); END")
+ assert.throws(()=>change(site.id,48,next+1,next),/full/)
+ assert.equal(db.prepare('SELECT height_m FROM antennas').get()?.height_m,30)
+ db.close()
+})
 test('actual D1 query rejects races, gives the latest publisher a one-time undo, and enforces a rolling hourly budget',()=>{
  const {db,change,reverse}=storage()
  const k=site.id

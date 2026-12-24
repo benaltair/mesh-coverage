@@ -34,14 +34,18 @@ The collector asks [Ridgeline](https://ridgeline.meshbc.ca/api/nodes) for the di
 
 | Store | Contents | Timing |
 | --- | --- | --- |
-| Durable Object | Time of the last completed trigger for the regional directory | Replaced after a successful check |
+| Durable Object | Last completed directory trigger and community backup checkpoint | Updated after successful writes |
 | KV | Location intervals and last sightings | Changes on refresh, routine timestamps about hourly, closed intervals retained for a year |
-| KV | Daily recovery copies | 14 days |
+| KV | Raw directory recovery copies | 14 days, 42 on Mondays and 400 on the first of a month |
+| KV | Public report snapshots | 14 days for daily and changed copies, 42 weekly and 400 monthly |
+| D1 | Append-only community revision journal | Every publish, undo and restore, plus a baseline and deletion records |
 | D1 | Public antenna heights and refined pins | One current report per station |
 | D1 | Active public repeaters with effective heights and positions | One row per Pacific day, updated for a new checkpoint, correction or expiry |
 | D1 | Salted rate-limit keys and undo proofs | Hourly window, cleared on a subsequent scheduled refresh |
 | Browser | Preferences, private previews and the last publisher’s temporary undo key | Local storage when available |
 | Browser | Imported measurement summaries | Current tab only |
+
+The [recovery guide](recovery.md) describes the operator-only preview, selective rollback and snapshot restore.
 
 The daily archive keeps the most recent effective snapshot for each day, independently of the rolling display. It omits private trials, imported observations, access details, packet contents, observer identities and rate-limit records. The browser refreshes the directory about every five minutes while visible. Corrections from a successful submission appear immediately for the publisher.
 
@@ -61,14 +65,14 @@ The schedule runs 96 times per day. Each trigger sends one internal request. Dir
 
 At one second of active time per check, a 128 MB object would use about 12 GB-s per day. This is an example, and the actual time includes waiting for upstream data and storage. Compare measured usage against Cloudflare’s [Durable Objects allowances](https://developers.cloudflare.com/durable-objects/platform/pricing/). The collector clears the network timeout when the request ends and can sleep after a refresh.
 
-On a stable network, expect roughly 24 timeline writes and one recovery copy per day. A change on every poll would require 96 timeline writes, one recovery copy and up to 96 daily-row upserts. Publication, retries, traffic, optional measurements and other Workers in the account add usage. Static assets carry most of the bytes. Check current [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [KV](https://developers.cloudflare.com/kv/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) quotas before expanding. For a large simultaneous audience, consider sharing the upstream subscription across viewers.
+On a stable network, expect roughly 24 timeline writes and one directory recovery copy per day. Community recovery adds one daily KV write, one weekly and one monthly. A check that detects changes since its previous snapshot saves one extra copy. Each public edit also adds a journal row and an index entry. A change on every poll would require 96 timeline writes, one recovery copy and up to 96 daily-row upserts. Publication, retries, traffic, optional measurements and other Workers in the account add usage. Static assets carry most of the bytes. Check current [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [KV](https://developers.cloudflare.com/kv/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) quotas before expanding. For a large simultaneous audience, consider sharing the upstream subscription across viewers.
 
 ## Deployment
 
 The checked-in configuration describes the public URL and local development defaults. The Cloudflare CLI creates the SQLite-backed `DirectoryRefresh` class from `worker.exports` on first deployment. The Worker uses `ctx.exports` to call it. No separate object identifier or service credential is needed. Deployment identifiers, secrets, field observations and local Worker state are ignored.
 
 1. Set up a KV namespace, a D1 database and a Turnstile widget restricted to the production hostname. The map uses `mesh.cowichan.org`. For a fork, update the Cloudflare route, allowed origins, widget hostname, site verification, WebSocket policy and release assertions together.
-2. Apply the SQL files in `migrations/` once in numerical order. The third adds a 100 m column while retaining pre-existing reports and undo proofs. Apply schema changes before publishing a Worker that reads them.
+2. Apply the SQL files in `migrations/` once in numerical order. The third adds a 100 m column while retaining pre-existing reports and undo proofs. For an existing installation, deploy the trigger-aware Worker before applying 0005. The migration adds one journal entry per current station and three triggers. Apply the file together so each trigger body and its internal semicolons stay intact.
 3. Create an untracked `private/cloudflare.json` with string properties `accountId`, `kvId`, `heightDb` and `sitekey`. Keep the Turnstile secret in the Worker secret binding `TURNSTILE_SECRET`. The development widget only accepts local test keys. Production verifies hostname, action and the intended change at the server.
 4. Run `npm run build`, `npm test`, `npm run test:worker` and `npm run check:release`. The release check validates the intended route, trigger, bindings, CSP-related paths, pack manifest, public file list and per-asset size. Run `npm run deploy` with a Cloudflare CLI session authorized for that Worker. Verify the public page and the next scheduled snapshot.
 

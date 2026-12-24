@@ -3,6 +3,8 @@
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 import {readFileSync,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {revisionStatements} from '../edge/revision-sql.ts'
+import {restoreStatement,undoPlan} from '../scripts/recovery.ts'
 
 const base=Date.now()
 function node(i) {
@@ -50,7 +52,8 @@ const mf=new Miniflare(convertV4MiniflareOptions({unsafeInspectDurableObjects:tr
 try{
   const db=await mf.getD1Database('HEIGHTS','coverage')
   for(const name of readdirSync('migrations').filter(s=>s.endsWith('.sql')).sort()){
-    const sql=readFileSync('migrations/'+name,'utf8').replace(/^--.*$/gm,'').split(';').map(f=>f.trim()).filter(Boolean)
+    const raw=readFileSync('migrations/'+name,'utf8')
+    const sql=name==='0005_revisions.sql'?revisionStatements(raw):raw.replace(/^--.*$/gm,'').split(';').map(f=>f.trim()).filter(Boolean)
     for(const stmt of sql)await db.prepare(stmt).run()
   }
   const worker=await mf.getWorker('coverage')
@@ -104,6 +107,14 @@ try{
   assert.deepEqual(stable,moved)
   assert.equal(requests,6)
   const cache=await mf.getKVNamespace('CACHE','coverage')
+  const copies=await cache.list({prefix:'community-v1/'})
+  assert.equal(copies.keys.length,4,'one snapshot per tier plus a single changed checkpoint')
+  const editKey=copies.keys.find(k=>k.name.includes('/changes/')).name
+  const reports=JSON.parse(await cache.get(editKey)).reports
+  assert.equal(reports.length,1)
+  assert.equal(reports[0].metres,54)
+  assert.equal(reports[0].station,key)
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM antenna_revisions').first()).n,1)
   const prior=await cache.get('timeline-v1')
   const failed=await worker.scheduled({cron:'*/15 * * * *',scheduledTime:cursor+900000})
   assert.equal(failed.outcome,'exception')
@@ -115,5 +126,21 @@ try{
   assert.equal(requests,8,'failed tick stays retryable')
   await deliver(cursor+900000)
   assert.equal(requests,8)
-  console.log('Verified seven successful refreshes, duplicate delivery, eviction, correction, site changes and recovery from an oversized response.')
+  // Run an actual moderation round trip in disposable D1. A fresh report
+  // can be reset, an old preview fails closed, and the reset can be reversed.
+  const revisions=async()=> (await db.prepare('SELECT * FROM antenna_revisions ORDER BY id').all()).results
+  async function apply(plan){
+    const {sql,params}=restoreStatement(plan)
+    return (await db.prepare(sql).bind(...params).all()).results
+  }
+  const [reset]=undoPlan(await revisions(),[1])
+  assert.equal((await apply(reset)).length,1)
+  assert.equal((await apply(reset)).length,0)
+  const restored=await revisions()
+  assert.equal(restored[1].kind,'restore')
+  assert.equal(restored[1].metres,null)
+  assert.equal((await apply(undoPlan(restored,[2])[0])).length,1)
+  const final=await db.prepare('SELECT height_m,prior,receipt FROM antennas WHERE station=?').bind(key).first()
+  assert.deepEqual(final,{height_m:54,prior:null,receipt:null})
+  console.log('Verified seven refreshes, expiry of duplicate work, failed poll recovery, three backup tiers, a change copy and a reversible guarded restore.')
 }finally{await mf.dispose()}
