@@ -1,3 +1,5 @@
+.panel .reception-tip{display:flex;align-items:flex-start;gap:7px;margin:0 0 11px;font-size:13px;line-height:1.4;color:#c3d0da}
+.reception-tip svg{flex:none;margin-top:2px;color:#acd2e5}
 .reach{border-top:var(--divider);margin-top:5px}
 .reach-toggle,.all-paths{width:100%;min-height:44px;font-size:14px;font-weight:540;gap:7px}
 .reach-toggle{justify-content:flex-start}

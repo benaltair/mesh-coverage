@@ -14,7 +14,7 @@ Precomputed pages hold non-empty runs of signal strength tagged with an origin c
 
 ## Ground points and potential neighbors
 
-A tap reads the signal from every active path already loaded for that pixel. It sorts the handheld estimates by power, displays the strongest site, and lists any other sites at or above the low endpoint. A local measurement can change the colour but cannot identify a transmitter.
+A tap reads the signal from every active path already loaded for that pixel. It shows the strongest link and lists all handheld estimates at or above the low endpoint, strongest first. The indoor reception tip appears on land for Weak or Marginal readings. A local measurement can change the colour but cannot identify a transmitter.
 
 A repeater uses a separate two-ended calculation. It follows the same great-circle terrain trace as the profile and uses both antenna heights, 22 dBm EIRP and a 2 dB fixed-receiver allowance. The model compares the dominant diffraction edge with a roof-level path including terminal loss, and measures canopy penetration along the diffracted ray. Distances below 55 m are too short to resolve as separate sites. The upper limit is 120 km.
 

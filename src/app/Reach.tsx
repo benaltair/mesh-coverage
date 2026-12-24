@@ -39,7 +39,7 @@ function PathList({threshold,point,rows,target,pending,warning,coarse,open,expan
   const limit=5
   return <div className="reach">
     <button className="reach-toggle" ref={head} type="button" aria-expanded={open} onClick={()=>{expand(!open);setAll(false)}}>
-      <Radio size={16}/>{target?'Potential neighbors':'Other repeaters in range'}
+      <Radio size={16}/>{target?'Potential neighbors':'Potentially in range'}
       <span>{pending||warning?rows.length?rows.length+'+':'…':rows.length}</span><ChevronRight size={15}/>
     </button>
     {open&&<>

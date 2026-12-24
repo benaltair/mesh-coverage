@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { MapPin,RadioTower,FileUp,ChevronRight,ArrowUpRight,Trash2,ChevronLeft,Search as Lens,Check } from 'lucide-react'
+import { Info,MapPin,RadioTower,FileUp,ChevronRight,ArrowUpRight,Trash2,ChevronLeft,Search as Lens,Check } from 'lucide-react'
 import { dayOf, distance, inRegion, outputDate, present, ridgelineUrl, type LL, type Site, type Snapshot } from '../model/geo'
 import type {HistorySound} from '../live/effects'
 import {GroundReach,SiteReach} from './Reach'
@@ -89,6 +89,8 @@ export function PointPanel({pick,sample,actions,source,historical,current,thresh
   const profile=path?<TerrainProfile key={path.id+pick.point.join('/')} source={path} target={s} point={pick.point}/>:null
   const links=s?<SiteReach key={'peers-'+s.id} site={s} current={current} threshold={threshold}/>:null
   if(s&&(s.local||plans.preview?.id===s.id))return <Editor key={s.id} site={s} actions={actions} sample={sample} links={links}/>
+  const signal=p&&description(p.score)
+  const indoorTip=pick.surface==='Land'&&(signal==='Weak'||signal==='Marginal')
   const dist=p?.winner?distance(pick.point,[p.winner.lon,p.winner.lat])/1000:null
   return <>
     {node&&<a className="ridge-link" href={node} target="_blank" rel="noopener noreferrer">Open on Ridgeline <ArrowUpRight size={13}/></a>}
@@ -110,12 +112,12 @@ export function PointPanel({pick,sample,actions,source,historical,current,thresh
         {profile}
         <button className="primary" onClick={()=>toggle(only===s.id?null:s.id)}><RadioTower size={17}/>{only===s.id?'Show all repeaters':'Show only this repeater'}</button>
       </div>:p?<div className="details">
-        <Row label={p.influence>.01?'Adjusted signal':'Predicted signal'}>{description(p.score)}</Row>
+        <Row label={p.influence>.01?'Adjusted signal':'Predicted signal'}>{signal}</Row>
+        {indoorTip&&<p className="reception-tip"><Info size={14} aria-hidden="true"/>You may need an outdoor repeater for reliable indoor reception.</p>}
         <Row label="Model estimate">{p.power===null?'Below range':p.power>=-50?'≥ −50 dBm':'≈ '+Math.round(p.power).toString().replace('-','−')+' dBm'}</Row>
         <Row label={pick.surface==='Water'?'Water elevation':'Ground elevation'}>{number(p.elevation)} m above sea level</Row>
-        {p.winner&&<Row label="Strongest site">{p.winner.name}{dist!==null&&<small>{dist.toFixed(1)} km away</small>}</Row>}
-        {p.paths.length>1&&<GroundReach key={pick.point.join('/')} point={pick.point}
-          rows={p.paths.filter(path=>path.site.id!==p.winner?.id)} threshold={threshold}/>}
+        {p.winner&&<Row label="Strongest link">{p.winner.name}{dist!==null&&<small>{dist.toFixed(1)} km away</small>}</Row>}
+        {p.paths.length>0&&<GroundReach key={pick.point.join('/')} point={pick.point} rows={p.paths} threshold={threshold}/>}
         {p.nearby>0&&<Row label="Within 450 m">{number(p.nearby)} samples{p.snr!==null&&<small>Mean SNR {p.snr.toFixed(1)} dB</small>}</Row>}
         <p className="note">Approx. {Math.round(p.metres)} m model grid. {p.influence>.01?'The colour includes local observations. The dBm estimate is prediction only.':'Reception can vary with buildings, trees and antenna position.'}</p>
         {profile}
@@ -190,8 +192,8 @@ function Link({to,children}:{to:string;children:ReactNode}){
 export function About({back,resolution}:{back:()=>void;resolution:number}){
   return <div className="about-text">
     <p>Yellow and amber mean a stronger predicted signal. Blue means weaker. Unshaded areas are below the display range or too far from a modeled site. Tap the map for an estimate, or a white dot for one repeater.</p>
-    <p>Open a terrain profile to see what lies between you and the strongest site. For a specific path, select a repeater, choose “Show only this repeater”, then tap another dot or search for a destination. The profile checks line of sight between both antennas. The heatmap always assumes a handheld receiver.</p>
-    <p>Other repeaters in range use the handheld estimate. Potential neighbors checks both antenna heights. The lists follow the selected date and the lower signal threshold. A predicted path may still fail in the field.</p>
+    <p>Open a terrain profile to see what lies between you and the repeater with the strongest link. For a specific path, select a repeater, choose “Show only this repeater”, then tap another dot or search for a destination. The profile checks line of sight between both antennas. The heatmap always assumes a handheld receiver.</p>
+    <p>“Potentially in range” lists repeaters a handheld may reach, strongest link first. “Potential neighbors” uses both repeater antenna heights. The lists follow the selected date and the lower signal threshold. A predicted path may still fail in the field.</p>
     <h3>Coverage gaps</h3>
     <p>Hollow circles mark populated areas where more than half of the samples within 400 m are predicted below the lower threshold plus 10 dB. The extra margin is a planning assumption. A circle marks a neighbourhood to explore. It gives no information about site access or permission.</p>
     <p>Try a local pin, check its potential neighbors, then compare the map with the pin hidden. Check the places where people need reception. See the <Link to="https://mesh.cowichan.org/#outdoor-repeater">Cowichan repeater guide</Link>.</p>

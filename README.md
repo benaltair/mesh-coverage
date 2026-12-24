@@ -8,7 +8,7 @@ Where could a handheld radio reach the MeshCore network? How much does the ridge
 
 ## Explore a path
 
-1. Tap a point on land or water for estimated signal strength and the strongest repeater. **Other repeaters in range** lists other predicted handheld paths above the selected lower threshold. Open **Terrain profile** to see the ground, trees and rooftops along the path.
+1. Tap a point on land or water for estimated signal strength and the **Strongest link**. **Potentially in range** lists all predicted handheld links at or above the selected lower threshold, strongest first. Open **Terrain profile** to see the ground, trees and rooftops along the path.
 2. Tap a white dot and expand **Potential neighbors** for estimated antenna-to-antenna links. Tap a row to inspect that path. **Open on Ridgeline** takes you to the full node page in a new tab. Choose **Show only this repeater**, then select a destination to examine a specific path.
 3. Tap the legend to change the signal range. Blue starts near −113 dBm and amber reaches −72 dBm by default. Moving the endpoints recolours the existing estimate.
 4. Drag the date slider or press **History** to see the network grow. The same button lets you pause and resume. Copy the address to share your centre, zoom and Live view. Private placements and local measurements stay on your device.
