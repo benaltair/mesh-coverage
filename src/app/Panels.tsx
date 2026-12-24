@@ -127,6 +127,7 @@ export function PointPanel({pick,sample,actions,source,historical,current,thresh
 }
 
 interface LayerProps {
+  speed:number;setSpeed:(speed:number)=>void
   gaps:boolean;setGaps:(value:boolean)=>void;isolated:boolean;areaError:boolean
   historySound:HistorySound;setHistorySound:(v:HistorySound)=>void
   tests:number;manage:()=>void;data?:Snapshot;instant:number;historical:boolean;opacity:number;setOpacity:(v:number)=>void
@@ -134,7 +135,7 @@ interface LayerProps {
   cells:Observation[];adjusted:boolean;change:(v:boolean)=>void;hasImport:boolean;clear:()=>void
   importFile:(f:File)=>void;failure:string;loading:boolean;available:boolean;used:number
 }
-export function Layers({gaps,setGaps,isolated,areaError,historySound,setHistorySound,tests,manage,data,instant,historical,opacity,setOpacity,visible,setVisible,range,setRange,about,cells,adjusted,change,hasImport,clear,importFile,failure,loading,available,used}:LayerProps) {
+export function Layers({speed,setSpeed,gaps,setGaps,isolated,areaError,historySound,setHistorySound,tests,manage,data,instant,historical,opacity,setOpacity,visible,setVisible,range,setRange,about,cells,adjusted,change,hasImport,clear,importFile,failure,loading,available,used}:LayerProps) {
   const count=useMemo(()=>data?.sites.filter(s=>present(s,instant)).length??0,[data,instant])
   const total=useMemo(()=>cells.reduce((n,r)=>n+r[3],0),[cells])
   return <>
@@ -146,6 +147,13 @@ export function Layers({gaps,setGaps,isolated,areaError,historySound,setHistoryS
       <label className="row" htmlFor="opacity"><span>Heatmap opacity</span><strong>{Math.round(opacity*100)}%</strong></label>
       <input id="opacity" type="range" min="0" max="100" step="1" value={Math.round(opacity*100)}
         onChange={e=>setOpacity(Number(e.target.value)/100)}/>
+      <div className="row playback-choice">
+        <span id="playback-speed">Playback speed</span>
+        <div className="sound-options" role="group" aria-labelledby="playback-speed">
+          {[.5,1,2].map(value=>
+            <button type="button" key={value} aria-pressed={speed===value} onClick={()=>setSpeed(value)}>{value}×</button>)}
+        </div>
+      </div>
       <div className="row audio-choice">
         <span id="playback-sound">Sound effects</span>
         <div className="sound-options" role="group" aria-labelledby="playback-sound">
@@ -213,7 +221,7 @@ export function About({back,resolution}:{back:()=>void;resolution:number}){
     <h3>Coverage over time</h3>
     <p>Repeaters enter at their first sighting and drop out seven days after their last, or when removed. The map records changes of 50 m or more, keeping one position per day. Earlier dates use the positions available when collection began. Temporary outages may be missing.</p>
     <p>Dates use Pacific time. The model uses 909 MHz for all dates. The map checks Ridgeline every 15 minutes and saves changes to coverage. Routine timestamp updates are grouped hourly. The map skips missing or suspect GPS reports. Vehicle emoji and names containing CarPeater, CarPeter, TruckPeater or TruckPeter mark mobile repeaters.</p>
-    <p>Choose History to replay coverage over time. Pause holds the date. Resume continues from there. Full screen hides the controls when idle. Move, tap or press a key to bring them back. Playback loops in full screen. Use F for full screen, K to play or pause, and M for sound.</p>
+    <p>Choose History to replay coverage over time. Pause holds the date. Resume continues from there. On small screens, change playback speed in Map options. Full screen hides the controls when idle. Move, tap or press a key to bring them back. Playback loops in full screen. Use F for full screen, K to play or pause, and M for sound.</p>
     <p>On iPhone, tap Share in Safari, select Add to Home Screen and turn on Open as Web App. Open Mesh Coverage from its icon for a view without the browser toolbar.</p>
     <h3>Measurements</h3>
     <p>Optional MeshMapper observations adjust the colour within 450 m, weighted by signal-to-noise ratio, reported quality, distance, sample count and age. Only today’s combined view uses measurements. File imports stay in your browser.</p>

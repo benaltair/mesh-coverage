@@ -12,7 +12,7 @@ Where could a handheld radio reach the MeshCore network? How much does the ridge
 2. Tap a white dot and expand **Potential neighbors** for estimated antenna-to-antenna links. Tap a row to inspect that path. **Open on Ridgeline** takes you to the full node page in a new tab. Choose **Show only this repeater**, then select a destination to examine a specific path.
 3. Tap the legend to change the signal range. Blue starts near −113 dBm and amber reaches −72 dBm by default. Moving the endpoints recolours the existing estimate.
 4. Drag the date slider or press **History** to see the network grow. The same button lets you pause and resume. Copy the address to share your centre, zoom and Live view. Private placements and local measurements stay on your device.
-5. Switch on **Live** to see recent transmissions at your chosen heatmap opacity. Live waits while you explore history. Select **Today** to return to current activity. The browser remembers the switch setting. On a phone, use **•••** beside full screen for speed and sound. Dragging or zooming the map folds those controls away.
+5. Switch on **Live** to see recent transmissions at your chosen heatmap opacity. Live waits while you explore history. Select **Today** to return to current activity. The browser remembers the switch setting. Mute and full screen stay beside the date. On narrow screens, tap the info icon and choose **Playback speed** in Map options.
 
 ## Look for gaps
 

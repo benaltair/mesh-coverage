@@ -33,7 +33,7 @@ export function Timeline({settings,start,end,day,playing,setDay,setPlaying,summa
     return ()=>clearTimeout(handle)
   },[playing,day,end,step,setPlaying,setDay,settings.speed,settings.full,start])
   function jump(value:number){setPlaying(false);setDay(value)}
-  return <section className={'surface timeline history-player'+(settings.expanded?' extended':'')} aria-label="Coverage history">
+  return <section className="surface timeline history-player" aria-label="Coverage history">
     <Start playing={playing} today={today} disabled={start>=end} toggle={toggleHistory}/>
     <div className="rail">
       <div className="track" aria-hidden><div style={{width:fraction+'%'}}/></div>
