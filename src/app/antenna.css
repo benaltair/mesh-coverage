@@ -78,20 +78,19 @@
  .height-actions .secondary{gap:5px}
  .editor .move-location{font-size:11px}
 }
-.edit-location,.refine-pin{width:100%;justify-content:flex-start;gap:9px;min-height:44px}
-.refine-pin{display:flex;font-size:14px;color:#ffe69a}
-.refine-pin span{margin-left:auto;font-size:12px;color:var(--muted)}
-.editor .refine-pin+.note{margin-top:2px}
+.edit-location{min-height:44px}
+.pin-hint{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.pin-hint span{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.height-stepper,.nudge{touch-action:manipulation;-webkit-touch-callout:none}
+.height-stepper button,.nudge button{touch-action:none;user-select:none;-webkit-user-select:none}
+.height-stepper button svg,.nudge button svg{pointer-events:none}
+.app.refining:not(.live) .panel.point{transition:none}
 .editor .height-field{margin-bottom:3px}
 .my-change{font-size:12px;line-height:1.45;color:var(--muted);margin-top:9px}
 .my-change summary{list-style:none;text-align:center;cursor:pointer;padding:8px 0}
 .my-change summary::-webkit-details-marker{display:none}
 .my-change summary:hover{color:white}
-.position-editor .pin-readout,.nudge{display:flex;align-items:center;gap:6px}
-.pin-readout{justify-content:space-between;font-variant-numeric:tabular-nums}
-.position-editor .pin-address{margin:0;font-size:12px;gap:5px}
-.pin-readout b{font-size:13px;font-weight:560;white-space:nowrap}
-.position-editor .note{margin:4px 0 11px}
+.nudge{display:flex;align-items:center;gap:6px;margin:7px 0}
 .nudge button{width:44px;min-height:44px;border-radius:9px;background:#26333c}
 .nudge button:active{background-color:#486074}
 .nudge .west svg{transform:rotate(-90deg)}
@@ -99,8 +98,6 @@
 .nudge .south svg{transform:rotate(180deg)}
 .nudge .reset-location{flex:1;font-size:12px;min-width:66px;background:none;color:#ffe69a;white-space:nowrap}
 #map .plan-pin{width:48px;height:48px;-webkit-touch-callout:none;border-radius:50%}
-.positioning .tools,.positioning .key-stack{visibility:hidden}
-.positioning #map canvas{cursor:crosshair!important}
 #map .shift-limit{border:1.5px dashed #fffbd4cc;box-shadow:0 0 0 1px #0004}
 #map .shift-limit::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:5px;height:5px;background:#151719;border:1px solid white;border-radius:50%}
 #map .plan-pin.preview-pin::after{width:19px;height:19px}
@@ -114,38 +111,28 @@
   .refining .height-stepper button{min-height:44px}
   .refining .editor .height-actions button{min-height:44px}
   .is-open.refining .warning{top:calc(var(--top) + 50px);bottom:auto;pointer-events:none}
-  .refining .panel .position-editor p{font-size:13px}
   .refining .nudge{gap:7px}
   .refining .nudge button:not(.reset-location){flex:auto;max-width:54px}
 }
 @media(max-width:365px){
   .refining .nudge{gap:4px}
-  .pin-readout button svg{display:none}
   .editor .height-field label{font-size:13px}
-  .refining .position-editor .pin-address{font-size:11px}
 }
 @media(max-height:520px) and (min-width:501px){
   .app.refining .panel.point{bottom:auto;top:var(--top);max-height:calc(100% - var(--top) - var(--bottom));width:clamp(255px,45vw,330px)}
   .app.refining header{visibility:hidden}
-  .refining .pin-readout button svg{display:none}
   .refining .nudge{gap:4px}
 }
 @media(max-height:520px) and (max-width:500px){
   .app.refining .panel.point{width:auto;left:10px;right:10px;top:auto}
-  .refining.positioning header{display:none}
-  .app.refining.positioning .panel.point{max-height:55vh}
 }
-.panel .position-editor .note{margin:1px 0 10px}
-.panel .position-editor .pin-address{margin:-4px 0 2px}
-.position-editor{padding-top:9px}
 .app.refining #map .shift-limit{display:block}
+.refining #map:has(.shift-limit) canvas{cursor:crosshair!important}
 @media(max-width:350px){.height-caption{max-width:94px}.height-caption strong{font-size:12px}}
 @media(max-height:390px) and (min-width:501px){
  .app.refining .panel-head{padding-block:6px}
  .app.refining .panel.point{padding-bottom:10px}
  .app.refining .editor .height-field{padding-block:5px}
  .app.refining .height-field input[type=range]{margin-top:0;height:28px}
- .app.refining .editor .refine-pin{min-height:38px}
- .app.refining .position-editor .note{font-size:11.5px}
  .app.refining .editor .note{margin:4px 0 6px;font-size:12px}
 }

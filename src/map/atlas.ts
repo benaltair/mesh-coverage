@@ -241,7 +241,8 @@ export class Atlas {
     const bottomSheet=!!sheet&&sheet.width>w*.72
     const left=!bottomSheet&&sheet?sheet.right+12:0
     const right=w-(bottomSheet?0:58)
-    const low=bottomSheet?sheet!.top-12:h-(h<=520?8:102)
+    const spare=precise&&!document.querySelector('.editor .nudge')?51:0
+    const low=bottomSheet?sheet!.top-12-spare:h-(h<=520?8:102)
     const high=bottomSheet?(top?.bottom??0)+9:8
     const diameter=Math.min(238,w-125,Math.max(58,low-high-32))
     const zoom=precise?Math.min(MAX_ZOOM,Math.log2(diameter*scaleAt(point[1],0)/(2*MAX_SHIFT))):this.map.getZoom()

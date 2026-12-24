@@ -4,7 +4,9 @@ import type { Scale } from './colour.ts'
 export type View = {type:'view';bounds:Bounds; zoom:number; sites:Site[]; mobile:boolean}
 export interface Options {range:Scale;time:number; only:string|null; adjusted:boolean; point:LL|null}
 export type Inbound = View | {type:'render';options:Options} | {type:'measurements';cells:Observation[]}
+export interface Reception {site:Site;power:number;distance:number}
 export interface Sample {
+  paths:Reception[]
   point:LL; elevation:number; metres:number; winner:Site|null; power:number|null;
   score:number; influence:number; nearby:number; snr:number|null
 }

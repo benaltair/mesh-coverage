@@ -3,7 +3,7 @@ import {DEFAULT_SCALE,GAP,MAX_DBM,MIN_DBM,type Scale} from '../model/colour.ts'
 import type {HistorySound} from '../live/effects.ts'
 
 export interface Preferences {history:HistorySound;speed:number;audible:boolean;opacity:number;visible:boolean;range:Scale}
-export const DEFAULTS:Preferences={history:'marimba',speed:1,audible:false,opacity:.92,visible:true,range:DEFAULT_SCALE}
+export const DEFAULTS:Preferences={history:'electric',speed:1,audible:false,opacity:.92,visible:true,range:DEFAULT_SCALE}
 const key='mesh.coverage.preferences.v1'
 export function preferences(storage?:Pick<Storage,'getItem'>):Preferences{
   try{
@@ -12,7 +12,7 @@ export function preferences(storage?:Pick<Storage,'getItem'>):Preferences{
     const {history,speed,audible,opacity,visible,range}=JSON.parse(raw)
     const {low,high}=range??{}
     return {
-      history:history==='flicker'||history==='electric'?'electric':'marimba',
+      history:history==='marimba'?'marimba':'electric',
       speed:[.5,1,2].includes(speed)?speed:DEFAULTS.speed,
       audible:audible===true,visible:visible!==false,
       opacity:Number.isFinite(opacity)&&opacity>=0&&opacity<=1?opacity:DEFAULTS.opacity,

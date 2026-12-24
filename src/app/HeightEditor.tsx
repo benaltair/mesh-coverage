@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react'
-import {Pencil,Minus,Eye,EyeOff,Plus,Trash2,ChevronRight,RadioTower,Move,Locate,MapPin,ArrowUp} from 'lucide-react'
+import {useEffect,useRef,useState} from 'react'
+import {Pencil,Minus,Eye,EyeOff,Plus,Trash2,ChevronRight,RadioTower,Locate,MapPin,ArrowUp} from 'lucide-react'
 import {differs,LOWER_HEIGHT,MAX_SHIFT,UPPER_HEIGHT,adjustmentValid,values,samePin,stories,reported,shift,hour,type Published} from '../model/antenna'
 import {TX,distance,type LL,type Site} from '../model/geo'
 import {toSite,type Trial} from '../model/planning'
@@ -28,6 +28,21 @@ interface HeightProps {
 }
 function HeightField({value,onChange,onInvalid}:HeightProps){
   const [draft,setDraft]=useState<string|null>(null)
+  const stepper=useRef<HTMLDivElement>(null)
+  // Safari can turn a pair of fast taps into a zoom gesture. Consume
+  // touchend on the two steppers only, leaving pinch zoom on the map intact.
+  useEffect(()=>{
+    const root=stepper.current!
+    function tap(e:TouchEvent){
+      const button=e.target instanceof Element?e.target.closest('button'):null
+      if(!button||!e.cancelable||e.touches.length||e.changedTouches.length!==1)return
+      const {clientX,clientY}=e.changedTouches[0]
+      e.preventDefault()
+      if(button.contains(document.elementFromPoint(clientX,clientY)))button.click()
+    }
+    root.addEventListener('touchend',tap,{passive:false})
+    return ()=>root.removeEventListener('touchend',tap)
+  },[])
   const n=stories(value)
   const invalid=draft!==null&&!adjustmentValid(Number(draft))
   function type(text:string){
@@ -46,16 +61,16 @@ function HeightField({value,onChange,onInvalid}:HeightProps){
       <label className="height-caption" htmlFor="height-value">Antenna height
         <strong id="height-scale">{invalid?'Enter 1–100 m':'≈ '+n+(n===1?' storey':' storeys')}</strong>
       </label>
-      <div className="height-stepper">
+      <div className="height-stepper" ref={stepper} onDoubleClick={e=>{e.preventDefault();e.stopPropagation()}}>
         <button type="button" aria-label="Decrease height by one metre" disabled={value<=LOWER_HEIGHT}
-          onClick={()=>change(value-1)}><Minus size={17}/></button>
+          onClick={e=>{e.stopPropagation();change(value-1)}}><Minus size={17}/></button>
         <span><input id="height-value" aria-label="Antenna height in metres above ground" type="number"
           min={LOWER_HEIGHT} max={UPPER_HEIGHT} step={1} inputMode="numeric" value={draft??value}
           onFocus={e=>e.currentTarget.select()} aria-invalid={invalid} aria-describedby="height-scale"
           onChange={e=>type(e.target.value)} onBlur={()=>{if(!invalid)clear()}}
           onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.stopPropagation();clear()}}}/> m</span>
         <button type="button" aria-label="Increase height by one metre" disabled={value>=UPPER_HEIGHT}
-          onClick={()=>change(value+1)}><Plus size={17}/></button>
+          onClick={e=>{e.stopPropagation();change(value+1)}}><Plus size={17}/></button>
       </div>
     </div>
     <input type="range" aria-label="Preview antenna height" min={LOWER_HEIGHT} max={UPPER_HEIGHT} step={1}
@@ -95,30 +110,6 @@ function MyLastEdit({site,actions}:{site:Site;actions:Editing}){
 }
 
 const directions=[['west',-2,0],['north',0,2],['south',0,-2],['east',2,0]] as const
-function Position({site,actions,invalid}:{site:Site;actions:Editing;invalid:boolean}){
-  const {plans,focus}=actions
-  const draft=plans.draft!
-  const origin=reported(draft.site)
-  const point:LL=[site.lon,site.lat]
-  const offset=Math.round(distance(origin,point))
-  return <div className="position-editor">
-    <div className="pin-readout">
-      <button className="pin-address" onClick={()=>focus(site)} title="Show the 150 m area"><Locate size={16}/>{coordinates(point)}</button>
-      <b>{offset} / {MAX_SHIFT} m</b>
-    </div>
-    <p className="note">Drag the pin or tap in the circle. Arrows move 2 m.</p>
-    <div className="nudge" role="group" aria-label="Fine tune position">
-      {directions.map(([direction,east,north])=><button key={direction} className={direction} aria-label={'Move 2 metres '+direction}
-        onClick={()=>plans.move(site.id,shift(point,east,north))}><ArrowUp size={17}/></button>)}
-      <button className="reset-location" disabled={!draft.edit.pin} onClick={()=>plans.change({...draft.edit,pin:null})}>Reset pin</button>
-    </div>
-    <div className="height-actions">
-      <button className="secondary" onClick={()=>plans.position('cancel')}>Cancel</button>
-      <button className="primary" disabled={invalid} onClick={()=>plans.position('keep')}>Accept</button>
-    </div>
-  </div>
-}
-
 export function Editor({site,actions,sample}:{site:Site;actions:Editing;sample:Sample|null}){
   const {plans,editKey,apply,focus,only,toggle,end}=actions
   const {draft}=plans
@@ -165,21 +156,23 @@ export function Editor({site,actions,sample}:{site:Site;actions:Editing;sample:S
     <button className="back-edit" onClick={()=>{check(false);plans.review(false)}}>Back to preview</button>
   </div>
   return <div className="editor">
-    <div className="preview-state"><i/>Private preview<span>{ground!==null?ground+' m ground':''}</span></div>
+    <div className="preview-state"><i/>Preview<span>{ground!==null?ground+' m ground':''}</span></div>
     <HeightField value={h} onInvalid={setInvalid} onChange={changeHeight}/>
-    {draft.position?<Position site={site} actions={actions} invalid={invalid}/>:<>
-    <button className="refine-pin" aria-expanded="false" onClick={()=>plans.position('start')}>
-      <Move size={16}/>Refine location
-      <span>{offset>.1?Math.round(offset)+' / '+MAX_SHIFT+' m':'Up to '+MAX_SHIFT+' m'}</span><ChevronRight size={16}/>
-    </button>
-    <p className="note">Drag the pin or tap inside the circle.</p>
+    <p className="note pin-hint">Drag the pin or tap inside the circle.
+      {locationChange&&<span>{Math.round(offset)} / {MAX_SHIFT} m</span>}
+    </p>
+    {locationChange&&<div className="nudge" role="group" aria-label="Fine tune position">
+      {directions.map(([direction,east,north])=><button type="button" key={direction} className={direction}
+        title={'Move 2 metres '+direction} aria-label={'Move 2 metres '+direction}
+        onClick={()=>plans.move(site.id,shift(p,east,north))}><ArrowUp size={17}/></button>)}
+      <button className="reset-location" onClick={()=>plans.change({...edit,pin:before.pin})}>Reset pin</button>
+    </div>}
     <div className="height-actions">
       <button className="secondary" onClick={()=>plans.stop()}>Cancel</button>
-      <button className="primary" disabled={invalid||!editKey||!differs(edit,before)} onClick={()=>plans.review(true)}>Review changes</button>
+      <button className="primary" disabled={invalid||!editKey||!differs(edit,before)} onClick={()=>plans.review(true)}>Preview changes</button>
     </div>
     {!differs(edit,before)&&<MyLastEdit site={original} actions={actions}/>}
     {!editKey&&<p className="note">Publishing is currently unavailable.</p>}
-    </>}
   </div>
 }
 

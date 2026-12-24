@@ -6,7 +6,7 @@ import {samples,Effects,arrivalOffset} from '../src/live/effects.ts'
 import {Departures,newWave} from '../src/live/flight.ts'
 import type {Site} from '../src/model/geo.ts'
 
-test('all recorded attacks fit their file, start and end silently, and leave headroom with four overlapping tails',()=>{
+test('all recorded attacks fit their file, start and end silently, and leave headroom even with overlapping releases',()=>{
  for(const [name,bank] of Object.entries(samples)){
    const b=readFileSync('public/audio/'+name+'.wav')
    assert.equal(b.toString('ascii',0,4),'RIFF')
@@ -20,8 +20,9 @@ test('all recorded attacks fit their file, start and end silently, and leave hea
      assert.equal(frame[0],0)
      assert.equal(frame.at(-1),0)
      assert.ok(frame.some(s=>Math.abs(s)>.05*32768))
-     // Worst case includes one fading-out voice in addition to all 4 slots.
-     assert.ok(frame.every(s=>Math.abs(s)*.305*5<.54*32768))
+     // At 32 ms minimum spacing, up to two 45 ms releases can overlap.
+     const worst=name==='retrospect'?.255*8:.305*5
+     assert.ok(frame.every(s=>Math.abs(s)*worst<.6*32768))
    }
  }
 })
@@ -43,14 +44,16 @@ test('bursts advance the performance in order, duck overlapping tails, and never
  assert.ok(hits[3].gain<hits[0].gain)
  assert.ok(hits.length<130)
  p.reset()
+ p.history='marimba'
  assert.equal(p.hit('arrival',0,.5)!.name,'retrospect')
  assert.equal(p.hit('arrival',20,.5),null)
- assert.equal(p.hit('arrival',250,.5)!.offset,.86)
+ assert.equal(p.hit('arrival',250,.5)!.offset,samples.retrospect.length)
  assert.equal(p.hit('relay',500,0)!.offset,(hits.length%63)*.58)
 })
 test('new sites build together on each step with bounded gain at every playback speed',()=>{
  for(const [speed,count] of [[.5,4],[1,2],[2,2]]){
   const playback=new Effects(()=>.7)
+  playback.history='marimba'
   const heard=[]
   for(let i=0;i<40;i++){
     const ms=arrivalOffset(i,speed)

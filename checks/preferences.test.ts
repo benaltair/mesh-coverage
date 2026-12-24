@@ -8,11 +8,12 @@ test('first visit and denied local storage are muted at 1x with the regional ran
  assert.deepEqual(preferences({getItem:denied}),DEFAULTS)
  assert.deepEqual(preferences({getItem:()=>null}),DEFAULTS)
  assert.doesNotThrow(()=>remember(DEFAULTS,{setItem:denied}))
- assert.deepEqual(DEFAULTS,{history:'marimba',audible:false,speed:1,opacity:.92,visible:true,range:{low:-113,high:-72}})
+ assert.deepEqual(DEFAULTS,{history:'electric',audible:false,speed:1,opacity:.92,visible:true,range:{low:-113,high:-72}})
 })
 test('only explicit control preferences round trip, with malformed fields ignored',()=>{
  const ui={history:'electric' as const,audible:true,speed:2,opacity:0,visible:false,range:{low:-105,high:-62}}
  assert.equal(preferences({getItem:()=>JSON.stringify({history:'flicker'})}).history,'electric')
+ assert.equal(preferences({getItem:()=>JSON.stringify({history:'marimba'})}).history,'marimba')
  const browserState={...ui,location:'sensitive',samples:[1],access:'sensitive'}
  let data=''
  remember(browserState,{setItem:(_,v)=>{data=v}})

@@ -63,7 +63,7 @@ function inspect(f:ViewField){
   if(!point)return
   const at=f.sample(point,time,only)
   if(!at){send({type:'sample',result:null});return}
-  const {index,...details}=at
+  const {index,paths,...details}=at
   const adj=adjusted?correction:undefined
   let nearby=0,total=0,sum=0
   if(adj)for(const [lon,lat,t,n,snr] of observed) {
@@ -72,7 +72,7 @@ function inspect(f:ViewField){
       if(snr!==null){total+=n;sum+=snr*n}
     }
   }
-  send({type:'sample',result:{...details,point,score:mapped(normalized(at.power,options.range),adj,index),influence:adj?.weight[index]??0,
+  send({type:'sample',result:{...details,point,paths:paths.filter(p=>p.power>=options.range.low),score:mapped(normalized(at.power,options.range),adj,index),influence:adj?.weight[index]??0,
     nearby,snr:total?sum/total:null}})
 }
 function render(){

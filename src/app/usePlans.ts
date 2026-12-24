@@ -3,7 +3,7 @@ import {readPlans,makeTrial,toSite,readReceipts,saveReceipts,storageKey,type Tri
 import {limitMove,reported,values,withValues,type Values,type Published} from '../model/antenna'
 import type {LL,Site} from '../model/geo'
 
-export interface Draft {site:Site;edit:Values;review:boolean;position?:Values}
+export interface Draft {site:Site;edit:Values;review:boolean}
 const none:Site[]=[]
 export function usePlans(active:boolean){
   const [plans,setPlans]=useState(()=>readPlans())
@@ -60,10 +60,8 @@ export function usePlans(active:boolean){
   const begin=(site:Site)=>{if(!site.local)setDraft({site,edit:values(site),review:false})}
   const change=(v:Values)=>setDraft(d=>d&&{...d,edit:v,review:false})
   const review=(on:boolean)=>setDraft(d=>d&&{...d,review:on})
-  const position=(mode:'start'|'keep'|'cancel')=>setDraft(d=>d&&{...d,review:false,
-    position:mode==='start'?d.edit:undefined,edit:mode==='cancel'&&d.position?{...d.edit,pin:d.position.pin}:d.edit})
   const show=(enabled:boolean)=>setPlans(p=>({...p,enabled}))
   return {plans,temporary,trials,placing,setPlacing,draft,preview,receipts,
-    stop,add,modify,move,remove,note,begin,change,review,position,show}
+    stop,add,modify,move,remove,note,begin,change,review,show}
 }
 export type Planning=ReturnType<typeof usePlans>

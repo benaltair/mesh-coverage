@@ -129,12 +129,15 @@ export function Layers({historySound,setHistorySound,tests,manage,live,data,inst
       <label className="row" htmlFor="opacity"><span>{live?'Coverage background':'Heatmap opacity'}</span><strong>{Math.round(opacity*100)}%</strong></label>
       <input id="opacity" type="range" min="0" max="100" step="1" value={Math.round(opacity*100)}
         onChange={e=>setOpacity(Number(e.target.value)/100)}/>
-      {!live&&<label className="row audio-choice">Playback sound
-        <select value={historySound} onChange={e=>setHistorySound(e.target.value==='electric'?'electric':'marimba')}>
-          <option value="marimba">Marimba</option>
-          <option value="electric">Electric</option>
-        </select>
-      </label>}
+      {!live&&<div className="row audio-choice">
+        <span id="playback-sound">Playback sound</span>
+        <div className="sound-options" role="group" aria-labelledby="playback-sound">
+          {(['electric','marimba'] as const).map(mode=>
+            <button type="button" key={mode} aria-pressed={historySound===mode} onClick={()=>setHistorySound(mode)}>
+              {mode==='electric'?'Electric':'Marimba'}
+            </button>)}
+        </div>
+      </div>}
     </div>
     {!live&&<div className="setting planner-link">
       <button className="link" onClick={manage}><RadioTower size={17}/>Preview repeater placement {tests>0&&<small>({tests})</small>}<ChevronRight size={16}/></button>
@@ -183,13 +186,13 @@ export function About({back,resolution}:{back:()=>void;resolution:number}){
     <p>The count includes packets without a mappable path. Direct routes and trace readings are excluded from the lines. A blank area can mean there’s no nearby observer. Activity never changes the RF estimate.</p>
     <h3>Coverage over time</h3>
     <p>Repeaters enter at their first sighting and drop out seven days after their last, or when removed. The map records changes of 50 m or more, keeping one position per day. Earlier dates use the positions available when collection began. Temporary outages may be missing.</p>
-    <p>Dates use Pacific time. The model uses 909 MHz for all dates. The map checks Ridgeline every 15 minutes and saves changes to coverage. Routine timestamp updates are grouped hourly. The map skips missing and suspect GPS reports and repeaters marked with a car or pickup emoji.</p>
+    <p>Dates use Pacific time. The model uses 909 MHz for all dates. The map checks Ridgeline every 15 minutes and saves changes to coverage. Routine timestamp updates are grouped hourly. The map skips missing or suspect GPS reports. Vehicle emoji and names containing CarPeater, CarPeter, TruckPeater or TruckPeter mark mobile repeaters.</p>
     <p>Full screen hides the controls after a pause. Move, tap or press a key to bring them back. Playback loops in full screen. Use F for full screen, K to play or pause, and M for sound.</p>
     <p>On iPhone, tap Share in Safari, select Add to Home Screen and turn on Open as Web App. Open Mesh Coverage from its icon for a view without the browser toolbar.</p>
     <h3>Measurements</h3>
     <p>Optional MeshMapper observations adjust the colour within 450 m, weighted by signal-to-noise ratio, reported quality, distance, sample count and age. Only today’s combined view uses measurements. File imports stay in your browser.</p>
     <h3>Sound</h3>
-    <p>Playback uses a lower marimba than Live. Electric uses the soft hum of a fluorescent light recorded by <Link to="https://freesound.org/people/samwd/sounds/457438/">samwd</Link> on Freesound (CC0).</p>
+    <p>Playback starts with Electric. Choose Marimba for a more melodic history. Electric uses the soft hum of a fluorescent light recorded by <Link to="https://freesound.org/people/samwd/sounds/457438/">samwd</Link> on Freesound (CC0).</p>
     <h3>Data &amp; credits</h3>
     <p><Link to="https://ridgeline.meshbc.ca/nodes">Ridgeline</Link> · <Link to="https://wiki.meshmapper.net/coverage-api/">MeshMapper</Link> · <Link to="https://mesh.cowichan.org/">Cowichan Mesh</Link></p>
     <p><Link to="https://openfreemap.org/">OpenFreeMap</Link> · <Link to="https://openmaptiles.org/">© OpenMapTiles</Link> · <Link to="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</Link></p>

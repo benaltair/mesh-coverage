@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useMemo,useRef,useState } from 'react'
+import { useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState } from 'react'
 import { X, RotateCw, RadioTower } from 'lucide-react'
 import { Atlas,type Pick } from '../map/atlas'
 import {PlanMarkers} from '../map/markers'
@@ -166,11 +166,10 @@ export function App(){
       move:plans.move,select:s=>select({point:[s.lon,s.lat],site:s})})
   })
   const editingSite=preview??(picked?.site?.local?picked.site:undefined)
-  const positioning=!!draft?.position
   const reviewing=!!draft?.review
   const target=useRef(editingSite)
-  useEffect(()=>{target.current=editingSite},[editingSite])
-  useEffect(()=>{
+  useLayoutEffect(()=>{target.current=editingSite},[editingSite])
+  useLayoutEffect(()=>{
     const button=target.current
     const sheet=document.querySelector<HTMLElement>('.panel.point')
     if(!button||!sheet||!atlas.current)return
@@ -180,7 +179,8 @@ export function App(){
       const s=target.current,a=atlas.current
       if(!s||!a)return
       const root=a.map.getContainer()
-      const size=[root.clientWidth,root.clientHeight,sheet.clientWidth,sheet.clientHeight].join(':')
+      // Height text, validation, undo and elevation updates must never move the map.
+      const size=[root.clientWidth,root.clientHeight].join(':')
       if(size===last)return
       last=size
       const precise=!s.local&&!reviewing
@@ -188,9 +188,9 @@ export function App(){
     }
     refit()
     const observer=new ResizeObserver(refit)
-    observer.observe(sheet);observer.observe(atlas.current.map.getContainer())
+    observer.observe(atlas.current.map.getContainer())
     return ()=>observer.disconnect()
-  },[editingSite?.id,positioning,reviewing])
+  },[editingSite?.id,reviewing])
   useEffect(()=>{
     if(!canPlan){if(placing||draft)stop();return}
     if(!draft)return
@@ -201,7 +201,12 @@ export function App(){
     }
   },[canPlan,placing,draft,directory,stop])
   useEffect(()=>{motion.current?.clear();sound.stop()},[live,sound.stop])
-  useEffect(()=>{if(live?paused:!playing)sound.stop()},[live,playing,paused,sound.stop])
+  useEffect(()=>{
+    if(live?paused:!playing){
+      if(!live)motion.current?.clear()
+      sound.stop()
+    }
+  },[live,playing,paused,sound.stop])
   useEffect(()=>{motion.current?.configure(speed,live&&paused)},[live,paused,speed])
   const previousDay=useRef({day,ids:new Set<string>()})
   useEffect(()=>{
@@ -300,7 +305,7 @@ export function App(){
     (data?.outdated?'Ridgeline is unavailable. Showing data from '+new Date(data.time).toLocaleDateString('en-CA')+'.':'')||
     (data?.heightIssue?'Community heights are unavailable. Showing 4 m assumptions.':'')||
     (status.mapError?'Some basemap features could not load.':'')
-  return <main className={'app'+(panel?' is-open':'')+(live?' live':'')+(presentation.full?' presenting':'')+(placing?' placing':'')+(editingSite?' refining':'')+(positioning?' positioning':'')+(presentation.hidden?' hushed':'')} data-ready={status.resolution>0?'true':'false'}
+  return <main className={'app'+(panel?' is-open':'')+(live?' live':'')+(presentation.full?' presenting':'')+(placing?' placing':'')+(editingSite?' refining':'')+(presentation.hidden?' hushed':'')} data-ready={status.resolution>0?'true':'false'}
     data-grid={status.resolution} data-busy={status.busy} data-count={current.length}
     aria-label="Mesh coverage">
     <div ref={mapEl} id="map" />

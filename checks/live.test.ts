@@ -13,7 +13,12 @@ const data={receivedAt:new Date(now).toISOString(),messageHash:'ACCDFC12',routeT
 test('only vehicle markings remove infrastructure and ambiguous prefixes break the chain',()=>{
  assert.ok(present(make('CCDD','Mobile Hill'),now))
  for(const car of ['🚗','🛻','🚙','🚘','🚐','🏎️'])assert.ok(!infrastructure(make('CCDD','Hill '+car)))
- const d=relayDirectory(sites)
+ const vans=['TruckPeater','CarPeater','carpeater','TRUCKPEATER','CaRpEAtER','aTruckpeater77','Carpeter','trUckPeter','CARPETER','TruckPeter'].map((word,i)=>
+   make('FF000'+i,'VE7'+word+'West'))
+ for(const site of vans)assert.equal(present(site,now),false)
+ for(const word of ['Mobile Harbour','Truck Hill','Carleton Ridge'])assert.ok(infrastructure(make('6362',word)))
+ const d=relayDirectory([...sites,...vans])
+ for(const site of vans)assert.equal(d.get(site.id.slice(0,6)),null)
  assert.equal(d.get('AABB'),null)
  assert.equal(d.get('66FFCC'),null)
  const output=resolveFrame({id:2,at:now,reports:2,points:[['112233',0],['AABB',1],['887766',2]],links:[[0,1],[1,2]]},d)

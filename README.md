@@ -17,21 +17,22 @@ Where could a handheld radio reach the MeshCore network? How much does the ridge
 
 **Map options → Preview repeater placement** adds a yellow pin on today’s map. Drag it, adjust the height, or hide it to compare the prediction. You can keep multiple previews in this browser. They never publish.
 
-An existing repeater starts at an assumed 4 m above ground unless someone has reported a height. **Refine height & location** opens a private preview. Set a height from 1 to 100 m with the slider, number field or one-metre buttons. A storey is roughly 3 m. On a phone, drag or tap within the 150 m circle, or use the 2 m arrows.
+An existing repeater starts at an assumed 4 m above ground unless someone has reported a height. **Refine height & location** opens the preview. Set a height from 1 to 100 m with the slider, number field or one-metre buttons. A storey is roughly 3 m. Drag the pin or tap in the 150 m circle. Arrows appear for 2 m adjustments once the pin moves.
 
-Review the changes before publishing. A shared location requires permission to disclose it. Community reports are public and unverified. Turnstile protects publication. The latest publisher can reopen the editor on the same device to undo a report for one hour. Five publications per connection per hour and a regional ceiling of 32 per Pacific day protect the service. Local experimentation does not count.
+Select **Preview changes** to review before publishing. A shared location requires permission to disclose it. Community reports are public and unverified. Turnstile protects publication. The latest publisher can reopen the editor on the same device to undo a report for one hour. Five publications per connection per hour and a regional ceiling of 32 per Pacific day protect the service. Local experimentation does not count.
 
 ## Present the map
 
 Press **K** to play or pause, **M** for sound and **F** for full screen. Choose 0.5×, 1× or 2×. Presentation controls fade while idle and return on movement or a tap. History loops in presentation mode. In iPhone Safari, use Share → Add to Home Screen → Open as Web App, then launch the icon to remove the browser toolbar.
 
-Both modes start muted on a new device. Live uses light marimba strikes at transmitting relays. History has a separate lower marimba performance and an optional Electric effect. See [audio sources and editing](docs/sound.md).
+Both modes start muted on a new device. Live uses light marimba strikes at transmitting relays. History starts with Electric. In Map options, choose **Electric** or **Marimba** under Playback sound. The choice is saved on this device. See [audio sources and editing](docs/sound.md).
 
 The two 25-second demos use three excerpts of observer traffic on 24 December 2026. Playback represents hop order. Timing is illustrative.
 
 ## What the map can tell you
 
 - **Predictions** model the strongest 909 MHz path to an outdoor handheld 1.5 m above ground. The model assumes 22 dBm EIRP and 10 dB of additional loss. It traces up to 120 km. It cannot guarantee reception indoors or a return path.
+- **Fixed repeaters** exclude vehicle emoji and names containing TruckPeater, TruckPeter, CarPeater or CarPeter in any capitalization. Other names containing “mobile” stay eligible.
 - **History** begins with Ridgeline’s first and last observations. A site drops out after seven days without a sighting or when it disappears from the directory. Positions before collection began are estimates. Moves of at least 50 m create new daily intervals. Current community corrections apply to that location throughout its interval. Temporary outages may be missing.
 - **Live** uses observed flood paths. Only consecutive, unambiguous relay identifiers get a line. A missing line can mean an observer missed the path or several repeaters share a short identifier. Direct and trace packets do not create inferred links.
 - **Measurements** are optional. Import a MeshMapper Coverage JSON or All Pings CSV in Map options. On today’s combined view, nearby observations influence colour within 450 m. The dBm value stays a prediction. The file remains in the current tab. An approved regional [MeshMapper key](https://wiki.meshmapper.net/coverage-api/) is required for an automatic feed.

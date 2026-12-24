@@ -4,10 +4,11 @@ export type Cue='arrival'|'relay'
 export type HistorySound='marimba'|'electric'
 export const samples={
   rosewood:{count:63,length:.58},
-  retrospect:{count:25,length:.86},
+  retrospect:{count:232,length:.56},
   electric:{count:durations.length,length:.30}
 } as const
 export type Instrument=keyof typeof samples
+export const durationAt=(name:Instrument,index:number)=>name==='electric'?durations[index]/1000:samples[name].length
 export const instrument=(kind:Cue,history:HistorySound):Instrument=>
   kind==='relay'?'rosewood':history==='electric'?'electric':'retrospect'
 // Keep a cluster inside the current day step, even at double speed.
@@ -31,7 +32,7 @@ export class Effects {
   private lastContact=[-1,-1]
   private busy:number[]=[]
   private draw:()=>number
-  history:HistorySound='marimba'
+  history:HistorySound='electric'
   constructor(random:()=>number=Math.random){this.draw=random}
   reset(){this.next=0;this.voice=0;this.busy=[]}
   private contact(){
@@ -58,11 +59,11 @@ export class Effects {
     const {length,count}=samples[name]
     const index=name==='electric'?this.contact():this.cursor[name]++%count
     const electrical=name==='electric'
-    const duration=electrical?durations[index]/1000:length
+    const duration=durationAt(name,index)
     const rate=electrical?1+(this.draw()-.5)*.082:1
     this.next=ms+(electrical?duration*1000/rate+25:name==='retrospect'?32:47)
     // A group of new sites swells modestly. Live maintains its existing
-    // gain control. Bound both to four voices plus one short crossfade.
+    // gain control. History has two extra slots for the longer bursts.
     this.busy=this.busy.filter(at=>ms-at<310)
     const pressure=this.busy.length
     this.busy.push(ms)
@@ -70,6 +71,6 @@ export class Effects {
       name==='retrospect'?(.207+.012*Math.min(4,pressure))*(.95+.05*this.draw()):
       .304*(.90+.1*this.draw())/Math.sqrt(1+pressure*.31)
     return {name,offset:index*length,duration,rate,gain,
-      pan:Math.max(-1,Math.min(1,x))*.44,slot:electrical?0:this.voice++%4}
+      pan:Math.max(-1,Math.min(1,x))*.44,slot:electrical?0:this.voice++%(name==='retrospect'?6:4)}
   }
 }

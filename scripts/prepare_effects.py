@@ -89,27 +89,27 @@ def electric():
     pack('electric', clips)
 
 def retrospective():
-    # The slower second performance has 25 attacks, each about two seconds
-    # apart. Leave their order and register alone, with room for the low tail.
-    pcm = recording('retrospect')
+    # Keep the full development of the performance. Skip only the opening
+    # and closing partial attacks. The nearest two attacks are 569 ms apart.
+    pcm = recording('meander')
     high = sosfiltfilt(butter(3, 750, btype='highpass', fs=44100, output='sos'), pcm)
     energy = np.sqrt((high[:len(high)//132*132].reshape((-1,132))**2).mean(1))
-    threshold = np.quantile(energy,.88)
-    peaks = find_peaks(energy, distance=round(1.60*44100/132),
+    threshold = np.quantile(energy,.70)
+    peaks = find_peaks(energy, distance=round(.385*44100/132),
                        height=threshold, prominence=threshold)[0]
-    assert len(peaks) == 25
+    assert len(peaks) == 234
     frames = []
-    for p in peaks:
+    for p in peaks[1:-1]:
         s = p
         while s > p-16 and energy[s-1] > energy[p]*.055:
             s -= 1
-        clip = excerpt('retrospect', s*132/44100 - .004, .86, hp=69, lp=4750)
+        clip = excerpt('meander', s*132/44100 - .003, .56, hp=79, lp=3980)
         level = np.sqrt(np.mean(clip[:2400]**2))
         clip *= np.interp(np.arange(len(clip))/RATE,
-                          [0,.005,.086,.20,.38,.58,.78,.86],
-                          [0,1,1,.90,.65,.28,.032,0])
-        target = .085 * np.clip((level/.067)**.28,.77,1.04)
-        frames.append(balance(room(clip,.125), target,.33))
+                          [0,.009,.064,.15,.28,.42,.52,.56],
+                          [0,.97,1,.91,.62,.27,.023,0])
+        target = .080 * np.clip((level/.072)**.24,.74,1.08)
+        frames.append(balance(room(clip,.112), target,.275))
     pack('retrospect',frames)
 
 def marimba():

@@ -55,10 +55,10 @@ export function endOf(day: number) { return (day+1)*DAY + 7*3600_000 - 1 }
 export function outputDate(day: number, opts: Intl.DateTimeFormatOptions = {month:'short',day:'numeric',year:'numeric'}) {
   return new Date(day*DAY).toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
 }
-// Vehicle markers indicate a moving installation. A word in a name
-// alone is not enough to remove an otherwise stationary repeater.
-const car=/[🚗🚙🚘🛻🚐🏎🚕🚖]/u
-export const infrastructure=(s:Site)=>!car.test(s.name)
+// Operators also identify vehicle repeaters in names, sometimes joined
+// to a callsign. Generic place names containing "Mobile" stay eligible.
+const vehicle=/[🚗🚙🚘🛻🚐🏎🚕🚖]|(?:truck|car)pea?ter/iu
+export const infrastructure=(s:Site)=>!vehicle.test(s.name)
 export function present(site: Site, time: number) {
   return infrastructure(site)&& (site.from ?? site.first) <= time && site.last + EXPIRY >= time && (site.until == null || time < site.until)
 }

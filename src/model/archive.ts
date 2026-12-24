@@ -1,6 +1,6 @@
 import catalog from './catalog.json' with { type: 'json' }
 import {coordKey, plan, type Field} from './field.ts'
-import {merc, present, TX, type Site, type LL, type Region} from './geo.ts'
+import {merc, present, distance, RANGE, TX, type Site, type LL, type Region} from './geo.ts'
 
 interface Manifest {id:string;origins?:number[];levels:Record<string,{pages:number[]}>}
 const index:Manifest=catalog
@@ -94,10 +94,9 @@ export class ViewField {
     const {r,m}=this.spec,[fx,fy]=merc(...point,r.z)
     const x=Math.floor(fx)-r.x,y=Math.floor(fy)-r.y,index=x+r.w*y
     if(x<0||x>=r.w||y<0||y>=r.h)return null
-    let best=0,winner:Site|null=null
+    const paths:{site:Site;power:number;distance:number}[]=[]
     for(const {sites,pages,patch} of this.cells.values()){
-      const site=sites.find(s=>(!only||s.id===only)&&present(s,time))
-      if(!site)continue
+      if(!pages.length&&!patch)continue
       let n=0
       if(patch){
         const i=x-patch.x,j=y-patch.y
@@ -107,9 +106,15 @@ export class ViewField {
         if(i<0||j<0||i>=256||j>=256)continue
         n=cellValue(page.data,i,j);break
       }
-      if(n>best){best=n;winner=site}
+      if(!n)continue
+      for(const site of sites){
+        if((only&&site.id!==only)||!present(site,time))continue
+        const d=distance(point,[site.lon,site.lat])
+        if(d<=RANGE)paths.push({site,power:n/3-135,distance:d})
+      }
     }
-    return {elevation:this.ground[index],metres:m,winner,power:best?best/3-135:null,index}
+    paths.sort((a,b)=>b.power-a.power||a.distance-b.distance||a.site.id.localeCompare(b.site.id))
+    return {elevation:this.ground[index],metres:m,winner:paths[0]?.site??null,power:paths[0]?.power??null,index,paths}
   }
 }
 function merge(page:Runs,r:Region,pixels:Uint8Array){
